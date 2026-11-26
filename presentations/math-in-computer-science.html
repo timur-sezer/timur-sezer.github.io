@@ -1,0 +1,1753 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Math Behind Computer Science</title>
+<style>
+:root{
+  --bg:#0e1120; --panel:#161a2e; --panel2:#1d2240; --line:#2a3052;
+  --text:#eef0fb; --muted:#9ba2c9;
+  --alg:#6c8cff; --geo:#2ec4a6; --calc:#ff9f43; --red:#ff5d73; --yellow:#ffd166; --purple:#c792ea;
+  --accent:var(--alg);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#06080f;color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;background:var(--bg);
+  overflow:hidden;transform-origin:center center}
+.slide{position:absolute;inset:0;padding:40px 60px 54px;display:none;flex-direction:column;gap:16px}
+.slide.active{display:flex;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.slide[data-sec=alg]{--accent:var(--alg)}
+.slide[data-sec=geo]{--accent:var(--geo)}
+.slide[data-sec=calc]{--accent:var(--calc)}
+.slide[data-sec=intro]{--accent:var(--yellow)}
+.slide[data-sec=ai]{--accent:var(--purple)}
+
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);font-weight:700}
+.tag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent)}
+h1{font-size:66px;line-height:1.04;margin:0;letter-spacing:-.025em}
+h2{font-size:36px;margin:2px 0 0;letter-spacing:-.01em;line-height:1.12}
+h2 .sub{display:block;font-size:19px;color:var(--muted);font-weight:400;margin-top:6px;letter-spacing:0}
+p{font-size:19px;line-height:1.45;margin:0}
+.muted{color:var(--muted)}
+.acc{color:var(--accent)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:32px;flex:1;min-height:0;align-items:start}
+.stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.card h3{margin:0 0 6px;font-size:18px;color:var(--accent)}
+.card p,.card li{font-size:16.5px}
+.uses{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:7px}
+.uses li{font-size:16.5px;line-height:1.4;padding-left:24px;position:relative}
+.uses li::before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+.m{font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif;font-style:normal}
+.formula{font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif;font-size:23px;
+  background:var(--panel2);border-left:4px solid var(--accent);padding:8px 14px;border-radius:8px;line-height:1.5}
+canvas{display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+canvas.bare{background:transparent;border:none}
+.controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-size:15px}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;
+  padding:6px 11px;font-size:14px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:var(--accent)}
+.btn.on{background:var(--accent);color:#0b0e1c;border-color:var(--accent);font-weight:600}
+input[type=range]{accent-color:var(--accent);width:140px;vertical-align:middle}
+.slider{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--muted)}
+.slider b{color:var(--text);font-family:ui-monospace,Menlo,monospace;min-width:44px;display:inline-block}
+.readout{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;color:var(--muted);line-height:1.6}
+.readout b{color:var(--text)}
+pre{background:#090c18;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14.5px;
+  margin:0;line-height:1.5;color:#cdd3f5;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+pre .c{color:#6b7299} pre .k{color:var(--calc)} pre .e{color:var(--red)}
+.wb{font-size:13px;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:4px 9px;
+  display:inline-block;align-self:flex-start}
+.wb::before{content:"Workbook: ";color:var(--accent);font-weight:600}
+.matrix{display:inline-grid;gap:2px 14px;padding:2px 10px;border-left:2px solid var(--muted);
+  border-right:2px solid var(--muted);border-radius:8px;font-family:ui-monospace,Menlo,monospace;
+  font-size:18px;vertical-align:middle;text-align:right}
+.status{font-size:16px;line-height:1.45;padding:8px 12px;border-radius:8px;background:var(--panel2)}
+.notes{display:none}
+.steps{display:flex;flex-direction:column;gap:8px}
+.step{display:none;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:8px 14px;font-size:15.5px;line-height:1.45;color:var(--muted)}
+.step b{color:var(--text)}
+.step.shown{display:block;animation:fade .3s ease}
+.step.shown.last{border-left-color:var(--accent);background:var(--panel2);color:var(--text)}
+.step .sn{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-right:8px}
+.probbar{margin-top:auto;padding-top:8px}
+
+#foot{position:absolute;left:60px;right:24px;bottom:16px;display:flex;justify-content:space-between;
+  font-size:13px;color:var(--muted);pointer-events:none}
+#progress{position:absolute;left:0;bottom:0;height:4px;background:var(--yellow);transition:width .3s,background .3s}
+#nav{position:fixed;right:14px;bottom:12px;display:flex;gap:6px;z-index:5;opacity:.25;transition:opacity .2s}
+#nav:hover{opacity:1}
+#home{position:fixed;left:14px;top:12px;z-index:5;opacity:.25;transition:opacity .2s;background:#1d2240;color:#eef0fb;
+  border:1px solid #2a3052;border-radius:8px;height:32px;padding:0 12px;display:flex;align-items:center;font-size:14px;text-decoration:none}
+#home:hover,#home:focus-visible{opacity:1}
+#nav button{background:#1d2240;color:#eef0fb;border:1px solid #2a3052;border-radius:8px;width:38px;height:32px;cursor:pointer;font-size:16px}
+#notesPanel{position:fixed;left:0;right:0;bottom:0;max-height:32vh;overflow:auto;background:rgba(5,7,14,.94);
+  border-top:2px solid var(--yellow);padding:14px 24px 18px;font-size:18px;line-height:1.5;display:none;z-index:4}
+body.show-notes #notesPanel{display:block}
+#notesPanel::before{content:"Speaker notes (press N to hide)";display:block;font-size:12px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--yellow);margin-bottom:6px}
+
+/* specific */
+.pixgrid{display:grid;grid-template-columns:repeat(10,30px);gap:1px;background:var(--line);border:1px solid var(--line);
+  border-radius:6px;overflow:hidden;width:max-content}
+.pixgrid div{width:30px;height:30px;display:flex;align-items:center;justify-content:center;
+  font:9px ui-monospace,Menlo,monospace;cursor:crosshair}
+.pixgrid div:hover{outline:2px solid var(--yellow);outline-offset:-2px}
+.agenda{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;flex:1}
+.agenda .card{padding:22px;display:flex;flex-direction:column;gap:10px}
+.agenda .sym{font-size:46px;font-family:"Cambria Math","Times New Roman",serif;line-height:1}
+.agenda h3{font-size:26px;margin:0}
+.agenda .topics{font-size:16px;color:var(--muted);min-height:44px}
+.agenda .uses li{font-size:19px}
+.agenda .uses{gap:12px;margin-top:6px}
+.agenda .card[data-c=alg]{--accent:var(--alg)} .agenda .card[data-c=geo]{--accent:var(--geo)} .agenda .card[data-c=calc]{--accent:var(--calc)}
+.agenda .card .sym,.agenda .card h3{color:var(--accent)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:ui-monospace,Menlo,monospace;font-size:17px}
+.flow .box{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.flow .op{color:var(--accent);font-weight:700}
+table.sum{border-collapse:collapse;width:100%;font-size:14.5px}
+table.sum th{text-align:left;color:var(--muted);font-weight:600;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;
+  padding:6px 10px;border-bottom:1px solid var(--line)}
+table.sum td{padding:4px 10px;border-bottom:1px solid #1f2442}
+table.sum td:first-child{font-weight:600}
+table.sum tr[data-c=alg] td:first-child{color:var(--alg)}
+table.sum tr[data-c=geo] td:first-child{color:var(--geo)}
+table.sum tr[data-c=calc] td:first-child{color:var(--calc)}
+table.sum tr[data-c=ai] td:first-child{color:var(--purple)}
+.bigtable{border-collapse:collapse;font-size:15px;width:100%}
+.bigtable td,.bigtable th{padding:4px 8px;border-bottom:1px solid #1f2442;text-align:right;font-family:ui-monospace,Menlo,monospace}
+.bigtable th{color:var(--muted);font-weight:600;font-size:12.5px}
+.bigtable td:first-child,.bigtable th:first-child{text-align:left}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- ============ 1. TITLE ============ -->
+<section class="slide" data-sec="intro" data-viz="hero">
+  <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:20px;align-items:center;flex:1">
+    <div class="stack" style="gap:22px">
+      <div class="tag">Basics of Mathematics · 2026</div>
+      <h1>The Math Behind<br><span style="color:var(--alg)">Computer</span> <span style="color:var(--geo)">Sci</span><span style="color:var(--calc)">ence</span></h1>
+      <p class="muted" style="font-size:22px;max-width:560px">Where algebra, geometry and calculus show up in the code we write: games, graphics, AI and more.</p>
+      <p style="font-size:17px;margin-top:20px">Sezer Kömürcü · Computer Science</p>
+      <p class="muted" style="font-size:14px">Press → or Space to move on · N = speaker notes · F = full screen</p>
+    </div>
+    <canvas id="cvHero" class="bare" width="480" height="480"></canvas>
+  </div>
+  <aside class="notes">Opening: “This spinning globe is drawn with nothing but the math from our workbook: matrices rotate it, geometry describes the sphere and the orbit, and calculus moves the satellite. Let’s see how.”</aside>
+</section>
+
+<!-- ============ 2. AGENDA ============ -->
+<section class="slide" data-sec="intro">
+  <div class="tag">Roadmap</div>
+  <h2>Why should a programmer care about math?<span class="sub">A computer only does arithmetic. Math tells it <i>which</i> arithmetic to do.</span></h2>
+  <div class="agenda">
+    <div class="card" data-c="alg">
+      <div class="sym">[ ]</div><h3>Algebra</h3>
+      <div class="topics">Matrices · determinants · inverses · systems of equations</div>
+      <ul class="uses"><li>Images &amp; datasets</li><li>3D &amp; CSS transformations</li><li>Neural networks</li><li>Encryption</li><li>Machine learning (regression)</li></ul>
+    </div>
+    <div class="card" data-c="geo">
+      <div class="sym">△</div><h3>Geometry</h3>
+      <div class="topics">Vectors · dot &amp; cross product · lines &amp; planes · conics</div>
+      <ul class="uses"><li>Game movement &amp; physics</li><li>Lighting &amp; shading</li><li>Ray tracing (3D rendering)</li><li>Search &amp; recommendations</li><li>Satellites &amp; antennas</li></ul>
+    </div>
+    <div class="card" data-c="calc">
+      <div class="sym">∫</div><h3>Calculus</h3>
+      <div class="topics">Limits · derivatives · optimization · integrals</div>
+      <ul class="uses"><li>Algorithm speed (Big-O)</li><li>Training AI (gradient descent)</li><li>Optimization problems</li><li>Physics engines</li><li>Probability &amp; data</li></ul>
+    </div>
+  </div>
+  <aside class="notes">Three blocks, about 5 minutes each. Every slide has a live demo. Emphasise that all examples come from our own workbook exercises.</aside>
+</section>
+
+<!-- ============ 3. MATRICES = DATA ============ -->
+<section class="slide" data-sec="alg" data-viz="pixels">
+  <div class="tag">Algebra · Matrices</div>
+  <h2>A matrix is a grid of numbers, and so is most data<span class="sub">Entry a<sub>ij</sub> = row i, column j. Same notation as Exercise 1, used everywhere in code: <code>A[i][j]</code></span></h2>
+  <div class="cols" style="grid-template-columns:auto 1fr">
+    <div class="stack">
+      <div id="pixgrid" class="pixgrid"></div>
+      <div class="readout" id="pixOut">Hover a pixel →</div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3>Images</h3>
+        <p>A grayscale picture is a matrix: 0 = black, 255 = white. A Full-HD photo is a 1080 × 1920 matrix (× 3 for red, green, blue). Filters like blur and sharpen are matrix operations.</p>
+      </div>
+      <div class="card" style="display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center">
+        <svg width="200" height="140" viewBox="0 0 200 140">
+          <g stroke="#6c8cff" stroke-width="3"><line x1="30" y1="30" x2="120" y2="30"/><line x1="30" y1="30" x2="75" y2="110"/><line x1="120" y1="30" x2="75" y2="110"/><line x1="75" y1="110" x2="175" y2="110"/></g>
+          <g fill="#1d2240" stroke="#eef0fb" stroke-width="2"><circle cx="30" cy="30" r="15"/><circle cx="120" cy="30" r="15"/><circle cx="75" cy="110" r="15"/><circle cx="175" cy="110" r="15"/></g>
+          <g fill="#eef0fb" font-size="14" text-anchor="middle" font-weight="700"><text x="30" y="35">A</text><text x="120" y="35">B</text><text x="75" y="115">C</text><text x="175" y="115">D</text></g>
+        </svg>
+        <div>
+          <h3>Networks (graphs)</h3>
+          <div style="display:flex;gap:10px;align-items:center">
+            <div class="matrix" style="grid-template-columns:repeat(4,auto);font-size:15px">
+              <span>0</span><span>1</span><span>1</span><span>0</span><span>1</span><span>0</span><span>1</span><span>0</span>
+              <span>1</span><span>1</span><span>0</span><span>1</span><span>0</span><span>0</span><span>1</span><span>0</span>
+            </div>
+            <p style="font-size:15px" class="muted">1 = “connected”. Social networks, maps and the web are stored this way.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Datasets</h3>
+        <p>In machine learning a dataset is a matrix: each row is one example (a house), each column one feature (size, rooms, price).</p>
+      </div>
+      <div class="wb">Algebra 1, Ex. 1: matrix size &amp; entries</div>
+    </div>
+  </div>
+  <aside class="notes">Hover over the smiley: each cell is just a number. Then: “If images, networks and datasets are matrices, then everything we learned about matrices is something we can do to images, networks and data.”</aside>
+</section>
+
+<!-- ============ 3b. GAUSSIAN BLUR ============ -->
+<section class="slide" data-sec="alg" data-viz="blur">
+  <div class="tag">Algebra · Matrices in image processing</div>
+  <h2>How Gaussian blur works<span class="sub">Every new pixel = a weighted average of its neighbours. The weights form a small matrix called a <b>kernel</b></span></h2>
+  <div class="cols" style="grid-template-columns:510px 1fr;gap:28px">
+    <div class="stack">
+      <div style="display:flex;gap:14px">
+        <div class="stack" style="gap:4px"><span class="readout">original</span><canvas id="cvBlurA" width="240" height="240" style="cursor:crosshair;touch-action:none"></canvas></div>
+        <div class="stack" style="gap:4px"><span class="readout" id="blurLbl">blurred</span><canvas id="cvBlurB" width="240" height="240" style="cursor:crosshair;touch-action:none"></canvas></div>
+      </div>
+      <label class="slider">blur strength σ = <input id="blurS" type="range" min="0" max="6" step="0.1" value="2" style="width:250px"><b id="blurSv"></b></label>
+      <div class="card" style="padding:10px 14px">
+        <div class="readout" style="margin-bottom:6px;font-size:13px">Move the mouse over an image: blurring <span style="color:var(--red)">one pixel</span> with the classic 3×3 kernel</div>
+        <div id="blurCalc" class="flow" style="font-size:15px;gap:10px"></div>
+      </div>
+    </div>
+    <div class="stack">
+      <canvas id="cvKernel" width="560" height="190"></canvas>
+      <div class="formula" style="font-size:20px">G(x, y) = <span style="font-size:17px">1/(2πσ²)</span> · e<sup>−(x² + y²) / (2σ²)</sup> &nbsp;<span style="font-size:15px;font-family:system-ui" class="muted">the bell curve in 2D</span></div>
+      <ul class="uses">
+        <li><b>Weights add up to 1</b> (the bell curve’s integral is 1), so the picture keeps its brightness</li>
+        <li><b>Speed trick</b>: the 2D kernel = column × row (an outer product). Blur the rows, then the columns: 2·(2r+1) instead of (2r+1)² multiplications per pixel</li>
+        <li><b>Used in</b> Photoshop &amp; Instagram, background blur in video calls, “frosted glass” menus, and removing noise before edge detection</li>
+        <li><b>AI</b>: a convolution layer in a neural network does <i>exactly</i> this, except it <i>learns</i> the kernel numbers</li>
+      </ul>
+      <div class="wb">Algebra 1 (matrix entries &amp; products) · Calculus 4 (integral = 1)</div>
+    </div>
+  </div>
+  <aside class="notes">Hover over the edge of a stripe: the 3×3 neighbourhood has bright and dark values, and the weighted average lands in between, which is exactly why edges get soft. Then drag σ from 0 to 6: the kernel on the right gets wider and flatter, and the red box (the area that is averaged) grows. Finish with the AI point: CNNs for image recognition are built from this same operation.</aside>
+</section>
+
+<!-- ============ 4b. CNN FILTERS ============ -->
+<section class="slide" data-sec="alg" data-viz="cnn">
+  <div class="tag">Algebra · AI: convolutional neural networks</div>
+  <h2>From blur to AI: how a computer “sees”<span class="sub">Change the 9 numbers in the kernel and the same math finds edges instead of blurring. Image AI is built from thousands of these</span></h2>
+  <div class="cols" style="grid-template-columns:470px 1fr;gap:28px">
+    <div class="stack">
+      <div style="display:flex;gap:14px">
+        <div class="stack" style="gap:4px"><span class="readout">input image</span><canvas id="cvCnnA" width="225" height="225"></canvas></div>
+        <div class="stack" style="gap:4px"><span class="readout" id="cnnLbl">feature map</span><canvas id="cvCnnB" width="225" height="225"></canvas></div>
+      </div>
+      <div class="controls" id="cnnBtns">
+        <button class="btn" data-k="blur">Blur</button>
+        <button class="btn" data-k="sharpen">Sharpen</button>
+        <button class="btn on" data-k="vert">Vertical edges</button>
+        <button class="btn" data-k="horiz">Horizontal edges</button>
+        <button class="btn" data-k="outline">Outline</button>
+        <button class="btn" data-k="emboss">Emboss</button>
+      </div>
+      <div style="display:flex;gap:14px;align-items:center">
+        <div class="matrix" id="cnnK" style="grid-template-columns:repeat(3,auto);font-size:17px"></div>
+        <p id="cnnTxt" style="font-size:15px"></p>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card" style="padding:10px 12px"><h3>Inside an image-recognition network (CNN)</h3>
+        <svg id="cnnSvg" viewBox="0 0 650 175" width="630" height="170"></svg></div>
+      <ul class="uses">
+        <li><b>Layer 1</b> ends up with kernels like these: edges and colour blobs. <b>Layer 2</b> combines edges into corners and textures. Deeper layers respond to eyes, wheels, letters and faces</li>
+        <li>Nobody types the kernel numbers in: the network <b>learns</b> them with gradient descent (the calculus section)</li>
+        <li>A typical image model (ResNet-50) has about <b>25 million</b> learned numbers, most of them kernel entries</li>
+        <li><b>Used in</b> Face ID, self-driving cars, X-ray and skin-cancer screening, Google Lens, and photo search (“show me pictures of my dog”)</li>
+      </ul>
+      <div class="wb">Algebra 1 (matrix operations) · the same convolution as the blur slide</div>
+    </div>
+  </div>
+  <aside class="notes">Click Vertical edges, then Horizontal edges: the stripes light up in one and vanish in the other. That’s a “feature detector”. Say: “The first layer of every image AI learns filters that look almost exactly like these. Stack many layers and the network goes from edges to shapes to ‘this is a cat’.”</aside>
+</section>
+
+<!-- ============ 4. MATRIX = TRANSFORMATION ============ -->
+<section class="slide" data-sec="alg" data-viz="transform">
+  <div class="tag">Algebra · Linear transformations &amp; determinants</div>
+  <h2>A matrix moves space, in 2D and in 3D<span class="sub">Every rotation, zoom and skew in a game, a 3D model, a photo editor or a CSS animation is a matrix × vector</span></h2>
+  <div class="cols" style="grid-template-columns:440px 1fr">
+    <div class="stack" style="gap:10px">
+      <div class="controls" id="tModeBtns">
+        <button class="btn on" data-mode="2d">2D plane (2×2)</button>
+        <button class="btn" data-mode="3d">3D space (3×3)</button>
+      </div>
+      <canvas id="cvT" width="440" height="430"></canvas>
+      <canvas id="cvT3" width="440" height="430" style="display:none;cursor:grab;touch-action:none"></canvas>
+    </div>
+    <div class="stack">
+     <div id="t2d" class="stack">
+      <div style="display:flex;gap:20px;align-items:center">
+        <div class="formula" style="font-size:21px">M =</div>
+        <div class="matrix" id="tMat" style="grid-template-columns:repeat(2,auto);font-size:22px"></div>
+        <div class="readout">det M = ad − bc =<br><b id="tDet" style="font-size:22px">1.00</b></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 18px">
+        <label class="slider">a <input id="ta" type="range" min="-2" max="2" step="0.01" value="1"><b id="tav"></b></label>
+        <label class="slider">b <input id="tb" type="range" min="-2" max="2" step="0.01" value="0"><b id="tbv"></b></label>
+        <label class="slider">c <input id="tc" type="range" min="-2" max="2" step="0.01" value="0"><b id="tcv"></b></label>
+        <label class="slider">d <input id="td" type="range" min="-2" max="2" step="0.01" value="1"><b id="tdv"></b></label>
+      </div>
+      <div class="controls" id="tPresets">
+        <button class="btn" data-m="1,0,0,1">Identity</button>
+        <button class="btn" data-m="0.7071,-0.7071,0.7071,0.7071">Rotate 45°</button>
+        <button class="btn" data-m="1.5,0,0,1.5">Zoom ×1.5</button>
+        <button class="btn" data-m="1,1,0,1">Shear</button>
+        <button class="btn" data-m="-1,0,0,1">Mirror</button>
+        <button class="btn" data-m="1,2,0.5,1">Squash (det 0)</button>
+      </div>
+      <div class="status" id="tStatus"></div>
+      <ul class="uses">
+        <li><span style="color:var(--red)">Column 1</span> = where <span style="color:var(--red)">î</span> lands, <span style="color:var(--geo)">column 2</span> = where <span style="color:var(--geo)">ĵ</span> lands</li>
+        <li><b>|det|</b> = how much the <span style="color:var(--yellow)">yellow area</span> grows. Negative = mirrored</li>
+        <li>CSS: <code>transform: matrix(a, c, b, d, 0, 0)</code></li>
+      </ul>
+     </div>
+     <div id="t3d" class="stack" style="display:none">
+      <div style="display:flex;gap:20px;align-items:center">
+        <div class="formula" style="font-size:21px">M =</div>
+        <div class="matrix" id="tMat3" style="grid-template-columns:repeat(3,auto);font-size:19px"></div>
+        <div class="readout">det M = volume<br>scale factor =<br><b id="tDet3" style="font-size:22px">1.00</b></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px 12px">
+        <label class="slider" style="gap:5px"><span style="color:var(--red)">m₁₁</span><input id="m3_0" type="range" min="-2" max="2" step="0.01" value="1" style="width:88px"><b id="m3v_0"></b></label>
+        <label class="slider" style="gap:5px"><span style="color:var(--geo)">m₁₂</span><input id="m3_1" type="range" min="-2" max="2" step="0.01" value="0" style="width:88px"><b id="m3v_1"></b></label>
+        <label class="slider" style="gap:5px"><span style="color:var(--purple)">m₁₃</span><input id="m3_2" type="range" min="-2" max="2" step="0.01" value="0" style="width:88px"><b id="m3v_2"></b></label>
+        <label class="slider" style="gap:5px"><span style="color:var(--red)">m₂₁</span><input id="m3_3" type="range" min="-2" max="2" step="0.01" value="0" style="width:88px"><b id="m3v_3"></b></label>
+        <label class="slider" style="gap:5px"><span style="color:var(--geo)">m₂₂</span><input id="m3_4" type="range" min="-2" max="2" step="0.01" value="1" style="width:88px"><b id="m3v_4"></b></label>
+        <label class="slider" style="gap:5px"><span style="color:var(--purple)">m₂₃</span><input id="m3_5" type="range" min="-2" max="2" step="0.01" value="0" style="width:88px"><b id="m3v_5"></b></label>
+        <label class="slider" style="gap:5px"><span style="color:var(--red)">m₃₁</span><input id="m3_6" type="range" min="-2" max="2" step="0.01" value="0" style="width:88px"><b id="m3v_6"></b></label>
+        <label class="slider" style="gap:5px"><span style="color:var(--geo)">m₃₂</span><input id="m3_7" type="range" min="-2" max="2" step="0.01" value="0" style="width:88px"><b id="m3v_7"></b></label>
+        <label class="slider" style="gap:5px"><span style="color:var(--purple)">m₃₃</span><input id="m3_8" type="range" min="-2" max="2" step="0.01" value="1" style="width:88px"><b id="m3v_8"></b></label>
+      </div>
+      <div class="controls" id="t3Presets">
+        <button class="btn" data-p="id">Identity</button>
+        <button class="btn" data-p="rz">Spin 45° (z-axis)</button>
+        <button class="btn" data-p="rx">Tilt 30° (x-axis)</button>
+        <button class="btn" data-p="zoom">Zoom ×1.5</button>
+        <button class="btn" data-p="tall">Stretch height ×2</button>
+        <button class="btn" data-p="shear">Shear</button>
+        <button class="btn" data-p="mirror">Mirror</button>
+        <button class="btn" data-p="flat">Flatten (det 0)</button>
+      </div>
+      <div class="status" id="tStatus3"></div>
+      <ul class="uses">
+        <li>Columns = where <span style="color:var(--red)">î</span>, <span style="color:var(--geo)">ĵ</span>, <span style="color:var(--purple)">k̂</span> land</li>
+        <li><b>|det|</b> = how much the <span style="color:var(--yellow)">cube’s volume</span> grows. Negative = mirrored</li>
+        <li>Games, Blender &amp; WebGL use 4×4 matrices: the extra row/column adds moving (translation) and perspective</li>
+      </ul>
+     </div>
+      <div class="wb">Algebra 1 (transformations) · Algebra 2 (determinants)</div>
+    </div>
+  </div>
+  <aside class="notes">Click the presets in order: Rotate, Zoom (det becomes 2.25 = 1.5²), Shear (det stays 1: area is kept), Mirror (det = −1), Squash (det = 0, everything falls onto one line). Say: “The determinant tells a game engine whether a transformation can be undone.” Then switch to 3D: Spin, Tilt, Stretch height (det = 2: volume doubles), Mirror (det = −1), Flatten (det = 0: the cube becomes a flat square, exactly what a camera does when it turns the 3D world into a 2D photo). Drag the view to show it really is 3D.</aside>
+</section>
+
+<!-- ============ 5. MULTIPLICATION / NEURAL NETS ============ -->
+<section class="slide" data-sec="alg" data-viz="nn">
+  <div class="tag">Algebra · Matrix multiplication</div>
+  <h2>Multiplying matrices = chaining steps<span class="sub">That is literally what a neural network layer is</span></h2>
+  <div class="cols">
+    <div class="stack">
+      <svg id="nn" viewBox="0 0 520 300" width="520" height="300"></svg>
+      <div class="formula">y = σ(W<sub>2</sub> · σ(W<sub>1</sub> · x + b<sub>1</sub>) + b<sub>2</sub>)</div>
+      <p class="muted" style="font-size:16px">Every arrow is one number in a weight matrix. ChatGPT-sized models do trillions of these multiply-adds per answer, which is why GPUs are built to multiply matrices fast.</p>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3>The size rule (Algebra 1, Ex. 3)</h3>
+        <p class="m" style="font-size:22px">(m × <b class="acc">n</b>) · (<b class="acc">n</b> × p) = (m × p)</p>
+        <p>A<sub>2×3</sub>·B<sub>3×4</sub> is a 2×4 matrix ✓ &nbsp; but B·A is <b>not defined</b> ✗</p>
+      </div>
+<pre><span class="c"># PyTorch: one layer of a neural network</span>
+X = torch.randn(<span class="k">1</span>, <span class="k">3</span>)    <span class="c"># 1 example, 3 features</span>
+W = torch.randn(<span class="k">3</span>, <span class="k">4</span>)    <span class="c"># weights: 3×4</span>
+H = X @ W               <span class="c"># (1×3)(3×4) = 1×4 ✓</span>
+W @ X                   <span class="c"># (3×4)(1×3) ✗</span>
+<span class="e">RuntimeError: mat1 and mat2 shapes cannot
+be multiplied (3x4 and 1x3)</span></pre>
+      <div class="card">
+        <h3>Order matters: AB ≠ BA</h3>
+        <p>“Rotate then move” ≠ “move then rotate”. Game engines multiply <i>Projection · View · Model</i> once, then apply that single matrix to millions of vertices.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Most common bug for ML students: shape mismatch. That’s exactly the dimension rule from Algebra 1, Exercise 3. Composition: one combined matrix instead of three separate steps is a huge speed-up.</aside>
+</section>
+
+<!-- ============ 6. INVERSE ============ -->
+<section class="slide" data-sec="alg">
+  <div class="tag">Algebra · Inverse matrix</div>
+  <h2>The inverse matrix is the “undo” button<span class="sub">A · A⁻¹ = I. It exists only when det A ≠ 0</span></h2>
+  <div class="cols">
+    <div class="card stack" style="gap:12px">
+      <h3>Encryption: a toy Hill cipher</h3>
+      <div style="display:flex;gap:18px;align-items:center">
+        <span class="m" style="font-size:20px">A =</span>
+        <div class="matrix" style="grid-template-columns:repeat(2,auto)"><span>3</span><span>2</span><span>5</span><span>4</span></div>
+        <span class="m" style="font-size:20px">A⁻¹ = ½</span>
+        <div class="matrix" style="grid-template-columns:repeat(2,auto)"><span>4</span><span>−2</span><span>−5</span><span>3</span></div>
+      </div>
+      <p class="muted" style="font-size:15px">det A = 3·4 − 2·5 = 2 ≠ 0, so the inverse exists (Algebra 3, Ex. 2)</p>
+      <div class="flow"><span class="box">“HI”</span>→<span class="box">(7, 8)</span><span class="op">× A →</span><span class="box" style="color:var(--red)">(37, 67)</span><span class="muted" style="font-size:14px">scrambled</span></div>
+      <div class="flow"><span class="box" style="color:var(--red)">(37, 67)</span><span class="op">× A⁻¹ →</span><span class="box">(7, 8)</span>→<span class="box">“HI”</span> ✓</div>
+      <p style="font-size:15px" class="muted">Letters → numbers (A=0, B=1…). Real Hill ciphers work modulo 26; modern ciphers use the same “mix, then un-mix” idea.</p>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3>When det = 0, information is lost</h3>
+        <div style="display:flex;gap:16px;align-items:center">
+          <svg width="190" height="150" viewBox="0 0 190 150">
+            <line x1="10" y1="130" x2="180" y2="130" stroke="#9ba2c9" stroke-width="3"/>
+            <g stroke-dasharray="4 4" stroke-width="2"><line x1="95" y1="20" x2="95" y2="126" stroke="#ff5d73"/></g>
+            <circle cx="95" cy="25" r="8" fill="#ff5d73"/><circle cx="95" cy="60" r="8" fill="#ffd166"/><circle cx="95" cy="95" r="8" fill="#2ec4a6"/>
+            <circle cx="95" cy="130" r="9" fill="#eef0fb"/>
+            <text x="110" y="148" fill="#9ba2c9" font-size="12">same output</text>
+          </svg>
+          <p style="font-size:16px">det <span class="m">(1 7; 2 14)</span> = 14 − 14 = 0.<br>Row 2 = 2 × row 1. Three different inputs land on the same point, so there is no way back (Algebra 2, Ex. 1).</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Where “undo” is used</h3>
+        <ul class="uses">
+          <li><b>Clicking on a 3D object</b>: the screen position is mapped back into the 3D world with the inverse camera matrix</li>
+          <li><b>Solving Ax = b</b>: x = A⁻¹b (in theory; computers use elimination)</li>
+          <li><b>Graphics bug check</b>: det ≈ 0 means a model got squashed flat</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Do the calculation live: A·(7,8) = (3·7+2·8, 5·7+4·8) = (37, 67). Then A⁻¹·(37,67) = (2·37 − 67, −2.5·37 + 1.5·67) = (7, 8). A shadow is a good analogy for det = 0: from a shadow you can’t tell how tall the object was.</aside>
+</section>
+
+<!-- ============ 7. SYSTEMS ============ -->
+<section class="slide" data-sec="alg" data-viz="systems">
+  <div class="tag">Algebra · Systems of linear equations</div>
+  <h2>Solving Ax = b: where lines meet<span class="sub">Two equations = two lines. The answer is their intersection, and there are exactly three possible outcomes</span></h2>
+  <div class="cols" style="grid-template-columns:470px 1fr">
+    <canvas id="cvSys" width="470" height="430"></canvas>
+    <div class="stack">
+      <div class="controls" id="sysPresets">
+        <button class="btn on" data-p="one">One solution</button>
+        <button class="btn" data-p="none">No solution</button>
+        <button class="btn" data-p="inf">Infinitely many</button>
+      </div>
+      <div class="readout" id="sysEq" style="font-size:18px"></div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <label class="slider">a₂ <input id="s2a" type="range" min="-4" max="4" step="0.5"><b id="s2av"></b></label>
+        <label class="slider">b₂ <input id="s2b" type="range" min="-4" max="4" step="0.5"><b id="s2bv"></b></label>
+        <label class="slider">c₂ <input id="s2c" type="range" min="-8" max="8" step="0.5"><b id="s2cv"></b></label>
+      </div>
+      <div class="status" id="sysOut"></div>
+      <div class="card">
+        <h3>Where computers solve systems</h3>
+        <ul class="uses">
+          <li><b>Machine learning</b>: linear regression solves XᵀX·β = Xᵀy</li>
+          <li><b>Circuit simulators</b> (SPICE): Kirchhoff’s laws give thousands of equations</li>
+          <li><b>Google PageRank</b>: ranking web pages is a huge linear system</li>
+          <li><b>Gaussian elimination</b> costs ~n³ steps, so big systems need smarter algorithms</li>
+        </ul>
+      </div>
+      <div class="wb">Algebra 4, Ex. 2–4: one / none / infinitely many</div>
+    </div>
+  </div>
+  <aside class="notes">Show the three presets. “No solution” is Exercise 3 of the systems set: x + 2y = 3, 2x + 4y = 7, parallel lines. Then drag a₂ slowly: the moment the determinant becomes 0, the lines become parallel. Link back to the previous slide: det ≠ 0 ⇔ exactly one solution.</aside>
+</section>
+
+<!-- ============ ALGEBRA PROBLEMS ============ -->
+<section class="slide problem" data-sec="alg" data-viz="prob" data-prob="det">
+  <div class="tag">Worked problem · Algebra 2, Exercise 2</div>
+  <h2>Determinant of a 3×3 matrix (Sarrus’ rule)<span class="sub">Why it matters: a graphics engine checks det ≠ 0 before it inverts a transformation matrix</span></h2>
+  <div class="cols" style="grid-template-columns:460px 1fr;gap:28px">
+    <div class="stack">
+      <div class="card"><h3>Problem</h3><div style="display:flex;gap:14px;align-items:center"><span class="m" style="font-size:18px;white-space:nowrap">A =</span><div class="matrix" style="grid-template-columns:repeat(3,auto);font-size:17px"><span style="">1</span><span style="">2</span><span style="">−1</span><span style="">0</span><span style="">3</span><span style="">4</span><span style="">2</span><span style="">1</span><span style="">5</span></div><p style="font-size:15.5px">Compute det A with Sarrus’ rule, then check the result a second way.</p></div></div>
+      <canvas id="cvPdet" width="460" height="300"></canvas>
+    </div>
+    <div class="stack" style="align-self:stretch">
+      <div class="steps">
+        <div class="step"><span class="sn">Step 1</span><b>Copy the first two columns to the right</b><div style="margin-top:4px">Sarrus’ rule only works for 3×3 matrices. Writing columns 1 and 2 again gives us 3 full diagonals in each direction.</div></div>
+        <div class="step"><span class="sn">Step 2</span><b>Add the three downward diagonals ↘</b><div style="margin-top:4px"><span class="m" style="font-size:18px">1·3·5 + 2·4·2 + (−1)·0·1 = 15 + 16 + 0 = <b>31</b></span></div></div>
+        <div class="step"><span class="sn">Step 3</span><b>Subtract the three upward diagonals ↗</b><div style="margin-top:4px"><span class="m" style="font-size:18px">2·3·(−1) + 1·4·1 + 5·0·2 = −6 + 4 + 0 = <b>−2</b></span></div></div>
+        <div class="step"><span class="sn">Step 4</span><b>Result</b><div style="margin-top:4px"><span class="m" style="font-size:18px">det A = 31 − (−2) = <b style="color:var(--yellow)">33</b></span></div></div>
+        <div class="step"><span class="sn">Step 5</span><b>Check with row operations</b><div style="margin-top:4px">R₃ ← R₃ − 2R₁, then R₃ ← R₃ + R₂ (these don’t change det): <div style="display:flex;gap:10px;align-items:center;margin-top:4px"><div class="matrix" style="grid-template-columns:repeat(3,auto);font-size:14px"><span style="">1</span><span style="">2</span><span style="">−1</span><span style="">0</span><span style="">3</span><span style="">4</span><span style="">0</span><span style="">0</span><span style="">11</span></div><span class="m" style="font-size:18px">det = 1·3·11 = 33 ✓ &nbsp; det ≠ 0 ⇒ A is invertible</span></div></div></div>
+      </div>
+      <div class="controls probbar"><span class="readout stepcount"></span>
+        <button class="btn on" data-act="next">Next step ▶</button><button class="btn" data-act="all">Show all</button><button class="btn" data-act="reset">Reset</button>
+        <span class="muted" style="font-size:12px">(→ also reveals the next step)</span></div>
+    </div>
+  </div>
+  <aside class="notes">Press → to reveal one step at a time. The canvas draws the diagonals as you go: green ones are added, red ones subtracted.</aside>
+</section>
+
+<section class="slide problem" data-sec="alg" data-viz="prob" data-prob="gauss">
+  <div class="tag">Worked problem · Algebra 4, Exercise 2</div>
+  <h2>Solving a system with Gaussian elimination<span class="sub">Why it matters: this algorithm (with smarter pivoting) runs inside NumPy’s np.linalg.solve and every circuit simulator</span></h2>
+  <div class="cols" style="grid-template-columns:460px 1fr;gap:28px">
+    <div class="stack">
+      <div class="card"><h3>Problem</h3><div style="display:flex;gap:20px;align-items:center"><div class="m" style="font-size:19px;line-height:1.5;white-space:nowrap">x + y + z = 6<br>2x − y + z = 3<br>x + 2y − z = 2</div><p style="font-size:15.5px">Solve with Gaussian elimination and check the answer in all three equations.</p></div></div>
+      <div class="card" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:270px"><div class="readout" id="gaussLbl"></div><div id="gaussVis"></div></div>
+    </div>
+    <div class="stack" style="align-self:stretch">
+      <div class="steps">
+        <div class="step"><span class="sn">Step 1</span><b>Write the augmented matrix [A | b]</b><div style="margin-top:4px">Each row is one equation; the last column is the right-hand side.</div></div>
+        <div class="step"><span class="sn">Step 2</span><b>Make zeros below the first pivot</b><div style="margin-top:4px">R₂ ← R₂ − 2R₁ &nbsp;and&nbsp; R₃ ← R₃ − R₁</div></div>
+        <div class="step"><span class="sn">Step 3</span><b>Make a zero below the second pivot</b><div style="margin-top:4px">Swap R₂ ↔ R₃ (nicer pivot 1), then R₃ ← R₃ + 3R₂. Now the matrix is triangular (row echelon form).</div></div>
+        <div class="step"><span class="sn">Step 4</span><b>Back-substitution (bottom row first)</b><div style="margin-top:4px"><span class="m" style="font-size:18px">−7z = −21 ⇒ z = 3 &nbsp;·&nbsp; y − 2·3 = −4 ⇒ y = 2 &nbsp;·&nbsp; x + 2 + 3 = 6 ⇒ x = 1</span></div></div>
+        <div class="step"><span class="sn">Step 5</span><b>Check in the original equations</b><div style="margin-top:4px"><span class="m" style="font-size:18px">1 + 2 + 3 = 6 ✓ &nbsp;&nbsp; 2 − 2 + 3 = 3 ✓ &nbsp;&nbsp; 1 + 4 − 3 = 2 ✓</span><br>Unique solution <b style="color:var(--yellow)">(x, y, z) = (1, 2, 3)</b>: three planes meeting in one point.</div></div>
+      </div>
+      <div class="controls probbar"><span class="readout stepcount"></span>
+        <button class="btn on" data-act="next">Next step ▶</button><button class="btn" data-act="all">Show all</button><button class="btn" data-act="reset">Reset</button>
+        <span class="muted" style="font-size:12px">(→ also reveals the next step)</span></div>
+    </div>
+  </div>
+  <aside class="notes">The left box always shows the current matrix. New zeros appear in green, pivots in yellow.</aside>
+</section>
+
+<!-- ============ 8. VECTORS ============ -->
+<section class="slide" data-sec="geo" data-viz="vectors">
+  <div class="tag">Geometry · Vectors, length, normalization</div>
+  <h2>Vectors: how every game character moves<span class="sub">Position, velocity and direction are vectors. Forgetting to normalize gives a famous bug</span></h2>
+  <div class="cols" style="grid-template-columns:480px 1fr">
+    <canvas id="cvVec" width="480" height="420"></canvas>
+    <div class="stack">
+      <div class="card">
+        <h3>The diagonal speed bug</h3>
+        <p>Press → and ↑ together: velocity = (1, 1). Its length is <span class="m">√(1²+1²) = √2 ≈ 1.41</span>, so the player runs <b style="color:var(--red)">41% faster</b> diagonally!</p>
+      </div>
+      <div class="formula">ê = v / ‖v‖ &nbsp;&nbsp;→&nbsp;&nbsp; (1,1)/√2 = (0.71, 0.71)</div>
+      <p style="font-size:16px" class="muted">Normalization keeps the <b>direction</b> but sets the <b>length</b> to 1 (Geometry 1, Ex. 3: v = (3,4) → ê = (0.6, 0.8)).</p>
+      <div class="card">
+        <h3>Distance = length of a difference vector</h3>
+        <p class="m" style="font-size:19px">A=(1,2,3), B=(4,−2,6) → AB = (3,−4,3), ‖AB‖ = √34 ≈ 5.83</p>
+        <ul class="uses" style="margin-top:8px">
+          <li>Collision checks: is the distance &lt; radius₁ + radius₂?</li>
+          <li>Nearest-neighbour search in ML, “closest restaurant” in maps</li>
+        </ul>
+      </div>
+      <div class="wb">Geometry 1, Ex. 2–3</div>
+    </div>
+  </div>
+  <aside class="notes">Watch the red dot escape the circle: every dot should stay on the dashed circle (same speed), but the un-normalized one doesn’t. Many early 3D games really shipped with this bug.</aside>
+</section>
+
+<!-- ============ 9. DOT PRODUCT ============ -->
+<section class="slide" data-sec="geo" data-viz="dot">
+  <div class="tag">Geometry · Dot product &amp; angle</div>
+  <h2>The dot product measures “how much in the same direction”<span class="sub">Drag the light vector <b style="color:var(--yellow)">b</b>. The sphere is shaded using only the dot product</span></h2>
+  <div class="cols" style="grid-template-columns:400px 270px 1fr;gap:24px">
+    <canvas id="cvDot" width="400" height="420" style="cursor:grab;touch-action:none"></canvas>
+    <div class="stack" style="align-items:center">
+      <canvas id="cvSph" width="260" height="260"></canvas>
+      <div class="readout" id="dotOut" style="width:100%"></div>
+    </div>
+    <div class="stack">
+      <div class="formula">a·b = a₁b₁ + a₂b₂ + a₃b₃<br>= ‖a‖‖b‖ cos θ</div>
+      <ul class="uses">
+        <li><b>Lighting</b>: brightness = max(0, n·L). Computed for every pixel of every frame in games</li>
+        <li><b>“Is the enemy in front of me?”</b> a·b &gt; 0 → in front, &lt; 0 → behind</li>
+        <li><b>Search &amp; AI</b>: texts become vectors; <i>cosine similarity</i> cos θ finds similar songs, products and documents</li>
+        <li><b>Projection</b> (yellow dashed): the shadow of b on a</li>
+      </ul>
+      <div class="status">Sign check (Geometry 1, Ex. 5): a·b &gt; 0 sharp angle · = 0 perpendicular · &lt; 0 wide angle</div>
+      <div class="wb">Geometry 1, Ex. 4–6</div>
+    </div>
+  </div>
+  <aside class="notes">Drag the light around. When b points straight up, cos θ = 1 and the top is fully lit. At 90° the dot product is 0 and the top is dark. Then mention Spotify / YouTube recommendations: same formula, just with hundreds of dimensions.</aside>
+</section>
+
+<!-- ============ 9b. EMBEDDINGS ============ -->
+<section class="slide" data-sec="geo" data-viz="emb">
+  <div class="tag">Geometry · AI: word embeddings</div>
+  <h2>How ChatGPT “understands” words: vectors<span class="sub">Every word becomes a vector. Similar meaning = similar direction, measured with the dot product (cos θ). Click any word</span></h2>
+  <div class="cols" style="grid-template-columns:560px 1fr">
+    <div class="stack">
+      <canvas id="cvEmb" width="560" height="420" style="cursor:pointer"></canvas>
+      <div class="controls"><button class="btn" id="embAna">king − man + woman = ?</button>
+        <span class="muted" style="font-size:13px">Real embeddings have 1,000+ dimensions; this is a 2D sketch</span></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 id="embTitle"></h3><table class="bigtable" id="embTable"></table></div>
+      <div class="formula" style="font-size:19px">similarity(a, b) = cos θ = a·b / (‖a‖ ‖b‖)</div>
+      <ul class="uses">
+        <li><b>Search &amp; “chat with your documents” (RAG)</b>: turn the question into a vector and return the documents with the highest cos θ</li>
+        <li><b>Recommendations</b>: Spotify, YouTube and Netflix compare your “taste vector” with song and video vectors</li>
+        <li><b>Inside ChatGPT</b>: “attention” is dot products between word vectors, packed into matrices: softmax(QKᵀ/√d)·V</li>
+        <li>Directions carry meaning: <b>king − man + woman ≈ queen</b> (word2vec, 2013)</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Click “cat”: kitten and dog are the most similar (small angle), pizza and laptop point in other directions (cos θ near 0 or negative). Then press the analogy button: vector arithmetic on meanings. Say: “When you ask ChatGPT something, every word is turned into a vector like this, and the model compares them with dot products millions of times.”</aside>
+</section>
+
+<!-- ============ 10. CROSS PRODUCT ============ -->
+<section class="slide" data-sec="geo" data-viz="cross">
+  <div class="tag">Geometry · Cross product &amp; normals</div>
+  <h2>The cross product gives a direction perpendicular to a surface<span class="sub">3D models are made of millions of triangles; each one needs its normal</span></h2>
+  <div class="cols" style="grid-template-columns:460px 1fr">
+    <canvas id="cvCross" width="460" height="430"></canvas>
+    <div class="stack">
+      <div class="card">
+        <h3>Workbook example: plane through A, B, C</h3>
+        <p class="m" style="font-size:19px">A=(1,0,0), B=(0,1,0), C=(0,0,1)</p>
+        <p class="m" style="font-size:19px"><span style="color:var(--red)">AB</span> = (−1,1,0), <span style="color:var(--yellow)">AC</span> = (−1,0,1)</p>
+        <p class="m" style="font-size:21px;margin-top:4px"><span style="color:var(--geo)">n</span> = AB × AC = (1, 1, 1)</p>
+        <p style="margin-top:4px">→ plane <b class="m">x + y + z = 1</b>, triangle area = ‖n‖/2 = √3/2 ≈ 0.87</p>
+      </div>
+      <ul class="uses">
+        <li><b>Lighting</b>: the normal n is the “a” in the dot-product slide</li>
+        <li><b>Back-face culling</b>: if a triangle’s normal points away from the camera, skip it. That removes ~50% of the drawing work</li>
+        <li><b>2D version</b>: the sign of u×v says “left turn or right turn?”, used in convex hull algorithms, polygon tests and robot path planning</li>
+      </ul>
+      <div class="wb">Geometry 1, Ex. 9 · Geometry 2, Ex. 4</div>
+    </div>
+  </div>
+  <aside class="notes">The scene rocks back and forth so you can see it’s 3D. Point out: normal (green) is perpendicular to both red and yellow edges. Right-hand rule decides which side it points to, and that is how a renderer knows the “outside” of a model.</aside>
+</section>
+
+<!-- ============ 11. RAY TRACING ============ -->
+<section class="slide" data-sec="geo" data-viz="ray">
+  <div class="tag">Geometry · Lines, planes &amp; quadric surfaces</div>
+  <h2>How a computer draws a 3D picture: ray tracing<span class="sub">Shoot one line through every pixel and ask “what does it hit first?” This image is computed live, right now</span></h2>
+  <div class="cols" style="grid-template-columns:640px 1fr">
+    <div class="stack">
+      <canvas id="cvRay" width="640" height="360" style="cursor:ew-resize"></canvas>
+      <p class="muted" style="font-size:15px">Move the mouse left / right over the image to move the light. 57,600 rays per frame.</p>
+    </div>
+    <div class="stack">
+      <div class="formula" style="font-size:20px">Ray (line): P(t) = O + t·d</div>
+      <div class="formula" style="font-size:20px">Floor (plane): n·P = k<br>⇒ t = (k − n·O) / (n·d)</div>
+      <div class="formula" style="font-size:20px">Ball (sphere): ‖P − C‖² = r²<br>⇒ quadratic equation in t</div>
+      <div class="card">
+        <h3>Everything from the workbook, in one picture</h3>
+        <ul class="uses">
+          <li>Lines &amp; planes → where rays hit the floor</li>
+          <li>Second-degree surfaces → the spheres</li>
+          <li>Normalization + dot product → shading</li>
+          <li>Shadow = a second ray toward the light</li>
+          <li>Bouncing = a parabola in time (calculus)</li>
+        </ul>
+      </div>
+      <div class="wb">Geometry 2 (line–plane intersection) · Geometry 3</div>
+    </div>
+  </div>
+  <aside class="notes">This is the centrepiece. Movies (Pixar) and modern games (RTX graphics cards) use exactly this idea, just with billions of rays. Each pixel: solve one plane equation and three sphere equations. That’s all.</aside>
+</section>
+
+<!-- ============ 12. CONICS ============ -->
+<section class="slide" data-sec="geo" data-viz="conics">
+  <div class="tag">Geometry · Second-degree curves</div>
+  <h2>Parabolas &amp; ellipses run our communication<span class="sub">The equations from the workbook, with the physics they describe</span></h2>
+  <div class="cols" style="grid-template-columns:560px 1fr">
+    <div class="stack">
+      <div class="controls" id="conBtns">
+        <button class="btn on" data-mode="par">Parabola y² = 12x</button>
+        <button class="btn" data-mode="ell">Ellipse x²/25 + y²/9 = 1</button>
+      </div>
+      <canvas id="cvCon" width="560" height="390"></canvas>
+    </div>
+    <div class="stack">
+      <div id="conPar" class="stack">
+        <div class="card">
+          <h3>Reflection property</h3>
+          <p>Every ray parallel to the axis bounces to the <b style="color:var(--red)">focus F(3, 0)</b>. All paths have the <b>same length</b>, so the signals arrive together and add up.</p>
+        </div>
+        <ul class="uses">
+          <li><b>Satellite dishes, Wi-Fi &amp; radio telescopes</b>: receiver at the focus</li>
+          <li><b>Car headlights</b>: the same thing in reverse</li>
+          <li><b>Projectiles in games</b>: anything thrown flies on a parabola</li>
+          <li><b>Fonts &amp; SVG</b>: a quadratic Bézier curve is a piece of a parabola</li>
+        </ul>
+        <div class="wb">Geometry 3, Ex. 4: vertex, axis, focus</div>
+      </div>
+      <div id="conEll" class="stack" style="display:none">
+        <div class="card">
+          <h3>Two foci, constant sum</h3>
+          <p>a = 5, b = 3 ⇒ c = √(25 − 9) = 4, foci (±4, 0). For every point: <b>d₁ + d₂ = 2a = 10</b>.</p>
+        </div>
+        <ul class="uses">
+          <li><b>Satellite orbits</b> (Kepler): Earth sits at one focus. GPS and communication satellites follow ellipses</li>
+          <li><b>Whispering galleries</b> &amp; medical lithotripsy: sound from one focus meets at the other</li>
+          <li>The cousin <b>hyperbola</b> locates a phone from <i>differences</i> in signal arrival times (TDOA)</li>
+        </ul>
+        <div class="wb">Geometry 3, Ex. 1 &amp; 3: reading a, b from the equation</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Parabola: watch all dots arrive at F at the same moment. That is the reason a dish works. Then switch to ellipse: the numbers d₁ and d₂ change, the sum always stays 10.</aside>
+</section>
+
+<!-- ============ GEOMETRY PROBLEMS ============ -->
+<section class="slide problem" data-sec="geo" data-viz="prob" data-prob="angle">
+  <div class="tag">Worked problem · Geometry 1, Exercise 5</div>
+  <h2>The angle between two vectors<span class="sub">Why it matters: this is exactly the cosine similarity that search engines and AI embeddings use</span></h2>
+  <div class="cols" style="grid-template-columns:460px 1fr;gap:28px">
+    <div class="stack">
+      <div class="card"><h3>Problem</h3><p style="font-size:16px"><span class="m" style="font-size:18px">u = (1, 1, 0), &nbsp; v = (1, 0, 1)</span><br>Predict the type of angle from the sign of u·v, compute θ, then compare.</p></div>
+      <canvas id="cvPangle" width="460" height="320"></canvas>
+    </div>
+    <div class="stack" style="align-self:stretch">
+      <div class="steps">
+        <div class="step"><span class="sn">Step 1</span><b>Dot product and prediction</b><div style="margin-top:4px"><span class="m" style="font-size:18px">u·v = 1·1 + 1·0 + 0·1 = 1 &gt; 0</span> ⇒ cos θ &gt; 0 ⇒ prediction: <b>acute angle</b> (less than 90°).</div></div>
+        <div class="step"><span class="sn">Step 2</span><b>Lengths of the vectors</b><div style="margin-top:4px"><span class="m" style="font-size:18px">‖u‖ = √(1² + 1² + 0²) = √2, &nbsp; ‖v‖ = √(1² + 0² + 1²) = √2</span></div></div>
+        <div class="step"><span class="sn">Step 3</span><b>Cosine formula</b><div style="margin-top:4px"><span class="m" style="font-size:18px">cos θ = u·v / (‖u‖‖v‖) = 1 / (√2·√2) = 1/2 &nbsp;⇒&nbsp; θ = π/3 = <b style="color:var(--yellow)">60°</b></span></div></div>
+        <div class="step"><span class="sn">Step 4</span><b>Compare with the prediction</b><div style="margin-top:4px">0° &lt; 60° &lt; 90°, so the angle is acute ✓. The quick sign check was right.</div></div>
+        <div class="step"><span class="sn">Step 5</span><b>Independent check: the triangle</b><div style="margin-top:4px"><span class="m" style="font-size:18px">u − v = (0, 1, −1), ‖u − v‖ = √2</span>. All three sides are √2, so the triangle is <b>equilateral</b>, and every angle is 60° ✓</div></div>
+      </div>
+      <div class="controls probbar"><span class="readout stepcount"></span>
+        <button class="btn on" data-act="next">Next step ▶</button><button class="btn" data-act="all">Show all</button><button class="btn" data-act="reset">Reset</button>
+        <span class="muted" style="font-size:12px">(→ also reveals the next step)</span></div>
+    </div>
+  </div>
+  <aside class="notes">The 3D picture rocks slowly. The angle arc appears at step 3, the equilateral triangle at step 5.</aside>
+</section>
+
+<section class="slide problem" data-sec="geo" data-viz="prob" data-prob="circle">
+  <div class="tag">Worked problem · Geometry 3, Exercise 2</div>
+  <h2>Finding a circle by completing the square<span class="sub">Why it matters: games and maps store circles as centre + radius; a collision test is just “distance &lt; R”</span></h2>
+  <div class="cols" style="grid-template-columns:460px 1fr;gap:28px">
+    <div class="stack">
+      <div class="card"><h3>Problem</h3><p style="font-size:16px"><span class="m" style="font-size:18px">x² + y² − 6x + 4y − 3 = 0</span><br>Find the canonical form, the centre and the radius, and check two points.</p></div>
+      <canvas id="cvPcircle" width="460" height="320"></canvas>
+    </div>
+    <div class="stack" style="align-self:stretch">
+      <div class="steps">
+        <div class="step"><span class="sn">Step 1</span><b>Group the x-terms and the y-terms</b><div style="margin-top:4px"><span class="m" style="font-size:18px">(x² − 6x) + (y² + 4y) − 3 = 0</span></div></div>
+        <div class="step"><span class="sn">Step 2</span><b>Complete each square</b><div style="margin-top:4px"><span class="m" style="font-size:18px">x² − 6x = (x − 3)² − 9 &nbsp;&nbsp; y² + 4y = (y + 2)² − 4</span><br><span class="muted" style="font-size:14px">Rule: u² + bu = (u + b/2)² − (b/2)²</span></div></div>
+        <div class="step"><span class="sn">Step 3</span><b>Substitute and simplify</b><div style="margin-top:4px"><span class="m" style="font-size:18px">(x − 3)² − 9 + (y + 2)² − 4 − 3 = 0 ⇒ (x − 3)² + (y + 2)² = 16 = 4²</span></div></div>
+        <div class="step"><span class="sn">Step 4</span><b>Read off centre and radius</b><div style="margin-top:4px">Centre <b style="color:var(--yellow)">S = (3, −2)</b>, radius <b style="color:var(--yellow)">R = 4</b>. <span class="muted">(watch the signs: (x − 3) means +3, (y + 2) means −2)</span></div></div>
+        <div class="step"><span class="sn">Step 5</span><b>Check two points in the original equation</b><div style="margin-top:4px"><span class="m" style="font-size:18px">P₁(7, −2): 49 + 4 − 42 − 8 − 3 = 0 ✓ &nbsp;&nbsp; P₂(3, 2): 9 + 4 − 18 + 8 − 3 = 0 ✓</span></div></div>
+      </div>
+      <div class="controls probbar"><span class="readout stepcount"></span>
+        <button class="btn on" data-act="next">Next step ▶</button><button class="btn" data-act="all">Show all</button><button class="btn" data-act="reset">Reset</button>
+        <span class="muted" style="font-size:12px">(→ also reveals the next step)</span></div>
+    </div>
+  </div>
+  <aside class="notes">The circle only appears at step 4, once we know the centre and radius: from an unreadable equation to a picture.</aside>
+</section>
+
+<!-- ============ 13. LIMITS / BIG-O ============ -->
+<section class="slide" data-sec="calc" data-viz="bigo">
+  <div class="tag">Calculus · Limits &amp; growth rates</div>
+  <h2>Limits tell us how fast an algorithm is: Big-O<span class="sub">What matters is how the cost behaves as n → ∞, exactly the “dominant term” idea from the limits set</span></h2>
+  <div class="cols" style="grid-template-columns:560px 1fr">
+    <div class="stack">
+      <canvas id="cvBig" width="560" height="350"></canvas>
+      <label class="slider">input size n = <input id="bigN" type="range" min="2" max="100" value="20" style="width:300px"><b id="bigNv"></b></label>
+    </div>
+    <div class="stack">
+      <table class="bigtable" id="bigTable"></table>
+      <p class="muted" style="font-size:14px">Time at 1 µs per operation</p>
+      <div class="formula" style="font-size:19px">lim<sub>n→∞</sub> (4n² − 3n + 1)/(2n² + 5n − 7) = 2<br><span style="font-size:15px;font-family:system-ui" class="muted">Same dominant term ⇒ same class Θ(n²). Constants don’t matter (Calculus 1, Ex. 1)</span></div>
+      <div class="formula" style="font-size:19px">lim<sub>n→∞</sub> (n log n) / n² = 0<br><span style="font-size:15px;font-family:system-ui" class="muted">Merge sort (n log n) beats bubble sort (n²) for big inputs (Calculus 1, Ex. 2)</span></div>
+    </div>
+  </div>
+  <aside class="notes">Slide n to 100. n² is still 10 ms, while 2ⁿ would take longer than the age of the universe. That is why “brute force” is not an option for problems like password cracking or the travelling salesman.</aside>
+</section>
+
+<!-- ============ 14. GRADIENT DESCENT ============ -->
+<section class="slide" data-sec="calc" data-viz="gd">
+  <div class="tag">Calculus · Derivatives</div>
+  <h2>The derivative is how AI learns: gradient descent<span class="sub">f′(x) is the slope. Walk downhill: x ← x − η·f′(x). Click the curve to choose a start point</span></h2>
+  <div class="cols" style="grid-template-columns:600px 1fr">
+    <div class="stack">
+      <canvas id="cvGD" width="600" height="380" style="cursor:pointer"></canvas>
+      <div class="controls">
+        <label class="slider">learning rate η <input id="gdLr" type="range" min="0.05" max="1.1" step="0.05" value="0.1"><b id="gdLrv"></b></label>
+        <button class="btn" id="gdStep">Step</button>
+        <button class="btn on" id="gdRun">Run ▶</button>
+        <button class="btn" id="gdReset">Reset</button>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="formula" style="font-size:20px">“loss” f(x) = x² − 4x + 1<br>f′(x) = 2x − 4 = 0 ⇒ x = 2</div>
+      <div class="readout" id="gdOut"></div>
+      <div class="status" id="gdMsg"></div>
+      <div class="card">
+        <h3>Why this matters</h3>
+        <ul class="uses">
+          <li>Training a neural network = this exact loop, but with <b>billions</b> of variables at once (the gradient)</li>
+          <li>Too small η → slow; too big → it jumps around or explodes. Try 0.1, 0.5, 0.9, 1.0, 1.05</li>
+          <li>Backpropagation is just the <b>chain rule</b> (Calculus 2) applied automatically</li>
+        </ul>
+      </div>
+      <div class="wb">Calculus 2 (derivatives) · Calculus 3, Pr. 2 (minimum of a parabola)</div>
+    </div>
+  </div>
+  <aside class="notes">Demo order: η = 0.1 Run (slow and steady). η = 0.5 → lands exactly on 2 in one step. η = 0.9 → zig-zag. η = 1.0 → bounces forever between two points. η = 1.05 → explodes. This is a real everyday problem when training models.</aside>
+</section>
+
+<!-- ============ 15. OPTIMIZATION ============ -->
+<section class="slide" data-sec="calc" data-viz="opt">
+  <div class="tag">Calculus · Optimization</div>
+  <h2>Best possible answer = where the derivative is zero<span class="sub">Rectangle with perimeter 40: which shape has the largest area? (Applications, Pr. 2)</span></h2>
+  <div class="stack" style="flex:1">
+    <canvas id="cvOpt" width="1160" height="330"></canvas>
+    <div class="cols" style="grid-template-columns:auto 1fr 1fr;gap:26px;align-items:start">
+      <label class="slider">side x = <input id="optX" type="range" min="0" max="20" step="0.5" value="4" style="width:240px"><b id="optXv"></b></label>
+      <div class="formula" style="font-size:19px">A(x) = x(20 − x)<br>A′(x) = 20 − 2x = 0 ⇒ x = 10 → a 10×10 square, A = 100</div>
+      <ul class="uses">
+        <li><b>Cloud &amp; logistics</b>: minimize cost, packaging, delivery time (the cardboard box problem)</li>
+        <li><b>Compilers &amp; schedulers</b>: maximize throughput, minimize energy</li>
+        <li><b>Every ML model</b>: “find the parameters with the smallest error”</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Drag x slowly. On the right the tangent line gets flatter and flatter; at x = 10 it’s perfectly horizontal and the area is the largest. Model → domain (0 &lt; x &lt; 20) → derivative → check. Same recipe as the box problem.</aside>
+</section>
+
+<!-- ============ 16. INTEGRALS ============ -->
+<section class="slide" data-sec="calc" data-viz="integral">
+  <div class="tag">Calculus · Integrals</div>
+  <h2>The integral adds up tiny pieces<span class="sub">Speed of a download over 10 seconds → how many megabytes in total? = area under the curve</span></h2>
+  <div class="cols" style="grid-template-columns:600px 1fr">
+    <div class="stack">
+      <canvas id="cvInt" width="600" height="370"></canvas>
+      <label class="slider">number of rectangles n = <input id="intN" type="range" min="1" max="80" value="5" style="width:300px"><b id="intNv"></b></label>
+    </div>
+    <div class="stack">
+      <div class="formula" style="font-size:20px">∫₀¹⁰ v(t) dt ≈ Σ v(tᵢ)·Δt</div>
+      <div class="readout" id="intOut" style="font-size:16px"></div>
+      <div class="card">
+        <h3>Physics engines do exactly this</h3>
+<pre><span class="c"># every frame (dt ≈ 1/60 s)</span>
+velocity += acceleration * dt
+position += velocity * dt   <span class="c"># Riemann sum!</span></pre>
+        <p style="font-size:15px;margin-top:8px" class="muted">Workbook: s(t) = t³ − 6t² + 9t + 2 → v = s′, a = v′. Integration goes back the other way.</p>
+      </div>
+      <ul class="uses">
+        <li><b>Probability</b>: chance = area under a distribution curve</li>
+        <li><b>Graphics</b>: realistic light = an integral over all directions (Monte Carlo)</li>
+      </ul>
+      <div class="wb">Calculus 4 (integrals) · Applications, Pr. 1</div>
+    </div>
+  </div>
+  <aside class="notes">Start with 1 rectangle: a bad estimate. Increase to 80: the error drops to almost 0. That is the definition of the definite integral, and it is also how a computer actually computes integrals and simulates motion.</aside>
+</section>
+
+<!-- ============ CALCULUS PROBLEMS ============ -->
+<section class="slide problem" data-sec="calc" data-viz="prob" data-prob="func">
+  <div class="tag">Worked problem · Calculus 3, Problem 1</div>
+  <h2>Analysing f(x) = x³ − 3x² + 2<span class="sub">Why it matters: “find where f′ = 0 and check the sign” is how optimizers find the best settings</span></h2>
+  <div class="cols" style="grid-template-columns:460px 1fr;gap:28px">
+    <div class="stack">
+      <div class="card"><h3>Problem</h3><p style="font-size:16px"><span class="m" style="font-size:18px">f(x) = x³ − 3x² + 2</span><br>Find where f increases and decreases, its extrema, and sketch the graph.</p></div>
+      <canvas id="cvPfunc" width="460" height="320"></canvas>
+    </div>
+    <div class="stack" style="align-self:stretch">
+      <div class="steps">
+        <div class="step"><span class="sn">Step 1</span><b>Derivative</b><div style="margin-top:4px"><span class="m" style="font-size:18px">f′(x) = 3x² − 6x = 3x(x − 2)</span> &nbsp;(domain: all real numbers)</div></div>
+        <div class="step"><span class="sn">Step 2</span><b>Critical points: f′(x) = 0</b><div style="margin-top:4px"><span class="m" style="font-size:18px">3x(x − 2) = 0 ⇒ x = 0 or x = 2</span></div></div>
+        <div class="step"><span class="sn">Step 3</span><b>Sign chart of f′</b><div style="margin-top:4px"><span class="m" style="font-size:18px">f′(−1) = 9 &gt; 0</span> ↗ increasing on (−∞, 0) · <span class="m" style="font-size:18px">f′(1) = −3 &lt; 0</span> ↘ decreasing on (0, 2) · <span class="m" style="font-size:18px">f′(3) = 9 &gt; 0</span> ↗ increasing on (2, ∞)</div></div>
+        <div class="step"><span class="sn">Step 4</span><b>Extrema</b><div style="margin-top:4px">+ → − at x = 0: <b style="color:var(--yellow)">local max M(0, 2)</b> · − → + at x = 2: <b style="color:var(--yellow)">local min m(2, −2)</b></div></div>
+        <div class="step"><span class="sn">Step 5</span><b>Second derivative: inflection point</b><div style="margin-top:4px"><span class="m" style="font-size:18px">f″(x) = 6x − 6 = 0 ⇒ x = 1, &nbsp; I(1, 0)</span>. It is exactly the midpoint of M and m: a cubic is symmetric around its inflection point.</div></div>
+      </div>
+      <div class="controls probbar"><span class="readout stepcount"></span>
+        <button class="btn on" data-act="next">Next step ▶</button><button class="btn" data-act="all">Show all</button><button class="btn" data-act="reset">Reset</button>
+        <span class="muted" style="font-size:12px">(→ also reveals the next step)</span></div>
+    </div>
+  </div>
+  <aside class="notes">The graph builds up with the steps: critical lines, then green (increasing) and red (decreasing) pieces, then the extrema and the inflection point.</aside>
+</section>
+
+<section class="slide problem" data-sec="calc" data-viz="prob" data-prob="box">
+  <div class="tag">Worked problem · Applications, Problem 3</div>
+  <h2>The biggest box from a 30 × 40 cm sheet<span class="sub">Why it matters: model → constraints → derivative is the recipe behind every optimizer (packaging, cloud costs, AI training)</span></h2>
+  <div class="cols" style="grid-template-columns:460px 1fr;gap:28px">
+    <div class="stack">
+      <div class="card"><h3>Problem</h3><p style="font-size:16px">Cut squares of side x from the corners of a 30 × 40 cm sheet and fold up the sides. Which x gives the largest volume?</p></div>
+      <canvas id="cvPbox" width="460" height="320"></canvas>
+    </div>
+    <div class="stack" style="align-self:stretch">
+      <div class="steps">
+        <div class="step"><span class="sn">Step 1</span><b>Build the model</b><div style="margin-top:4px">Height x, base (30 − 2x) × (40 − 2x): <span class="m" style="font-size:18px">V(x) = x(30 − 2x)(40 − 2x) = 4x³ − 140x² + 1200x</span></div></div>
+        <div class="step"><span class="sn">Step 2</span><b>Domain from the geometry</b><div style="margin-top:4px"><span class="m" style="font-size:18px">x &gt; 0, &nbsp;30 − 2x &gt; 0, &nbsp;40 − 2x &gt; 0 ⇒ 0 &lt; x &lt; 15</span></div></div>
+        <div class="step"><span class="sn">Step 3</span><b>Derivative = 0</b><div style="margin-top:4px"><span class="m" style="font-size:18px">V′(x) = 12x² − 280x + 1200 = 0 ⇒ 3x² − 70x + 300 = 0 ⇒ x = (35 ± 5√13)/3</span></div></div>
+        <div class="step"><span class="sn">Step 4</span><b>Keep only what makes sense</b><div style="margin-top:4px"><span class="m" style="font-size:18px">x₁ ≈ 5.66</span> ✓ inside (0, 15) · <span class="m" style="font-size:18px">x₂ ≈ 17.68</span> ✗ the width would be 30 − 35.4 &lt; 0</div></div>
+        <div class="step"><span class="sn">Step 5</span><b>Confirm it is a maximum</b><div style="margin-top:4px"><span class="m" style="font-size:18px">V″(x) = 24x − 280, V″(5.66) ≈ −144 &lt; 0</span> ⇒ maximum. Box ≈ 5.66 × 18.69 × 28.69 cm, <b style="color:var(--yellow)">V ≈ 3032 cm³</b></div></div>
+      </div>
+      <div class="controls probbar"><span class="readout stepcount"></span>
+        <button class="btn on" data-act="next">Next step ▶</button><button class="btn" data-act="all">Show all</button><button class="btn" data-act="reset">Reset</button>
+        <span class="muted" style="font-size:12px">(→ also reveals the next step)</span></div>
+    </div>
+  </div>
+  <aside class="notes">Step 4 is the important lesson: the algebra gives two answers, but only one is physically possible. Computers also need these sanity checks.</aside>
+</section>
+
+<!-- ============ 16b. NEURAL NETWORK TRAINING ============ -->
+<section class="slide" data-sec="ai" data-viz="train">
+  <div class="tag">Everything together · AI</div>
+  <h2>Watch a neural network learn<span class="sub">A real (tiny) network, trained live in your browser. Algebra runs it, geometry shapes it, calculus trains it</span></h2>
+  <div class="cols" style="grid-template-columns:440px 1fr;gap:28px">
+    <canvas id="cvTrain" width="440" height="440"></canvas>
+    <div class="stack" style="gap:10px">
+      <div class="controls">
+        <button class="btn on" id="trRun">Train ▶</button>
+        <button class="btn" id="trReset">New random weights</button>
+        <span style="width:8px"></span>
+        <span id="trDs"><button class="btn on" data-ds="circle">Circle</button> <button class="btn" data-ds="xor">XOR</button></span>
+        <button class="btn" id="trLines">Show neuron lines</button>
+      </div>
+      <div style="display:flex;gap:16px;align-items:center">
+        <canvas id="cvLoss" width="300" height="96"></canvas>
+        <div class="readout" id="trOut"></div>
+      </div>
+      <div class="card" style="--accent:var(--alg);padding:10px 16px"><h3>Algebra: running the network</h3>
+        <p>h = tanh(W₁·x + b₁), &nbsp; y = σ(W₂·h + b₂). Just two matrix multiplications. W₁ is 12×2, so the whole network is only <b>49 numbers</b>.</p></div>
+      <div class="card" style="--accent:var(--geo);padding:10px 16px"><h3>Geometry: what one neuron does</h3>
+        <p>Each hidden neuron is a line w·x + b = 0 cutting the plane in two (press “Show neuron lines”). 12 straight lines combine into the curved border.</p></div>
+      <div class="card" style="--accent:var(--calc);padding:10px 16px"><h3>Calculus: learning</h3>
+        <p><b>Backpropagation</b> uses the chain rule to get ∂loss/∂w for all 49 numbers, then gradient descent moves each one a little downhill. GPT-3 does exactly this with <b>175 billion</b> numbers.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Press Train. The background colour is the network’s guess (blue = class 0, orange = class 1); watch it bend around the circle and the loss fall. Press “Show neuron lines”: each white line is one neuron. Switch to XOR, which no single line can solve, and train again. This is the whole talk in one slide: matrices, lines and dot products, derivatives.</aside>
+</section>
+
+<!-- ============ 17. SUMMARY ============ -->
+<section class="slide" data-sec="intro">
+  <div class="tag">Summary</div>
+  <h2>From the workbook to real software</h2>
+  <table class="sum">
+    <tr><th>Topic</th><th>Math idea</th><th>Where it lives in computer science</th></tr>
+    <tr data-c="alg"><td>Matrices</td><td>grid of numbers</td><td>images, datasets, graphs (adjacency matrix)</td></tr>
+    <tr data-c="alg"><td>Convolution (kernel)</td><td>weighted average of neighbours</td><td>Gaussian blur, edge detection, image-recognition AI (CNNs)</td></tr>
+    <tr data-c="alg"><td>Matrix × vector</td><td>linear transformation</td><td>CSS / game transforms, 3D pipeline</td></tr>
+    <tr data-c="alg"><td>Matrix × matrix</td><td>composition</td><td>neural-network layers, GPUs</td></tr>
+    <tr data-c="alg"><td>Determinant &amp; inverse</td><td>area scale · “undo”</td><td>detect squashed transforms, 3D picking, ciphers</td></tr>
+    <tr data-c="alg"><td>Linear systems</td><td>Ax = b</td><td>regression, circuit simulation, PageRank</td></tr>
+    <tr data-c="geo"><td>Vectors &amp; length</td><td>direction + distance</td><td>movement, collisions, nearest-neighbour search</td></tr>
+    <tr data-c="geo"><td>Dot product</td><td>angle · projection</td><td>lighting, field of view, word embeddings &amp; AI search</td></tr>
+    <tr data-c="geo"><td>Cross product</td><td>normal · orientation</td><td>3D normals, back-face culling, convex hull</td></tr>
+    <tr data-c="geo"><td>Lines, planes, quadrics</td><td>P = O + t·d, n·P = k</td><td>ray tracing, collision detection</td></tr>
+    <tr data-c="geo"><td>Conics</td><td>parabola, ellipse, hyperbola</td><td>antennas, orbits, positioning, Bézier curves</td></tr>
+    <tr data-c="calc"><td>Limits</td><td>behaviour as n → ∞</td><td>Big-O algorithm analysis</td></tr>
+    <tr data-c="calc"><td>Derivatives</td><td>slope · rate of change</td><td>gradient descent, optimization</td></tr>
+    <tr data-c="calc"><td>Integrals</td><td>accumulation · area</td><td>physics engines, probability, rendering</td></tr>
+    <tr data-c="ai"><td>All three together</td><td>matrices + lines + chain rule</td><td>neural networks: ChatGPT, image recognition, recommendations</td></tr>
+  </table>
+  <aside class="notes">Quick recap. Don’t read the table; pick one row per section and connect it to the demo they saw.</aside>
+</section>
+
+<!-- ============ 18. THANKS ============ -->
+<section class="slide" data-sec="intro">
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:26px">
+    <div class="tag">Thank you</div>
+    <h1 style="font-size:76px">Questions?</h1>
+    <p style="font-size:26px;max-width:900px"><span style="color:var(--alg)">Algebra</span> moves things.
+      <span style="color:var(--geo)">Geometry</span> describes them.
+      <span style="color:var(--calc)">Calculus</span> changes them.</p>
+    <p class="muted" style="font-size:18px">Together they are the hidden engine of games, graphics, AI and the internet.</p>
+  </div>
+  <aside class="notes">Closing line, then questions. See the Q&amp;A prep section of the Markdown script for likely questions.</aside>
+</section>
+
+<div id="foot"><span id="footL">The Math Behind Computer Science</span><span id="footR"></span></div>
+<div id="progress"></div>
+</div>
+
+<a id="home" href="../index.html#presentations" title="Back to portfolio">‹ Portfolio</a>
+<div id="nav"><button id="prevBtn" title="Previous (←)">‹</button><button id="nextBtn" title="Next (→)">›</button></div>
+<div id="notesPanel"></div>
+
+<script>
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const C={grid:'#232947',axis:'#3c4573',text:'#eef0fb',muted:'#9ba2c9',alg:'#6c8cff',geo:'#2ec4a6',calc:'#ff9f43',
+  red:'#ff5d73',yellow:'#ffd166',purple:'#c792ea',panel:'#161a2e'};
+function setup(c){
+  if(!c._w){c._w=c.width;c._h=c.height;c.width=c._w*2;c.height=c._h*2;c.style.width=c._w+'px';c.style.height=c._h+'px';}
+  const x=c.getContext('2d');x.setTransform(2,0,0,2,0,0);return x;
+}
+function mpos(c,e){const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*c._w,y:(e.clientY-r.top)/r.height*c._h};}
+function line(x,x1,y1,x2,y2){x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();}
+function poly(x,pts,fill,stroke,lw=2){x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();
+  if(fill){x.fillStyle=fill;x.fill();} if(stroke){x.strokeStyle=stroke;x.lineWidth=lw;x.stroke();}}
+function arrow(x,x1,y1,x2,y2,color,w=3,head=11){
+  const a=Math.atan2(y2-y1,x2-x1),len=Math.hypot(x2-x1,y2-y1);
+  x.strokeStyle=color;x.fillStyle=color;x.lineWidth=w;
+  const hx=x2-Math.cos(a)*Math.min(head*0.8,len),hy=y2-Math.sin(a)*Math.min(head*0.8,len);
+  line(x,x1,y1,hx,hy); if(len<3)return;
+  x.beginPath();x.moveTo(x2,y2);x.lineTo(x2-head*Math.cos(a-0.42),y2-head*Math.sin(a-0.42));
+  x.lineTo(x2-head*Math.cos(a+0.42),y2-head*Math.sin(a+0.42));x.closePath();x.fill();
+}
+function dotc(x,px,py,r,col){x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fillStyle=col;x.fill();}
+function label(x,t,px,py,col=C.text,size=14,align='left',weight=600){x.font=`${weight} ${size}px system-ui,-apple-system,Segoe UI,sans-serif`;x.fillStyle=col;x.textAlign=align;x.textBaseline='middle';x.fillText(t,px,py);}
+function loop(fn){let id,t0=null;const f=t=>{if(t0===null)t0=t;fn((t-t0)/1000);id=requestAnimationFrame(f);};id=requestAnimationFrame(f);return()=>cancelAnimationFrame(id);}
+function fmtN(v){const r=Math.round(v*100)/100;return Number.isInteger(r)?String(r):String(r);}
+function sgn(v){return (v<0?'−':'')+fmtN(Math.abs(v));}
+const norm=v=>{const l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l,v[1]/l,v[2]/l];};
+const vdot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const viz={};
+
+/* ================= 1. hero globe ================= */
+viz.hero={enter(){const c=$('#cvHero');this.stop=loop(t=>{
+  const x=setup(c),W=c._w,H=c._h,R=165,cx=W/2,cy=H/2;x.clearRect(0,0,W,H);
+  const ay=t*0.35,ax=0.42,cY=Math.cos(ay),sY=Math.sin(ay),cX=Math.cos(ax),sX=Math.sin(ax);
+  const P=(px,py,pz)=>{const x1=px*cY+pz*sY,z1=-px*sY+pz*cY;const y2=py*cX-z1*sX,z2=py*sX+z1*cX;return[cx+x1*R,cy-y2*R,z2];};
+  const curve=(f,col,N=72)=>{let p0=f(0);x.strokeStyle=col;x.lineWidth=1.6;for(let k=1;k<=N;k++){const p=f(k/N);const z=(p0[2]+p[2])/2;
+    x.globalAlpha=z<0?0.95:0.15;line(x,p0[0],p0[1],p[0],p[1]);p0=p;}x.globalAlpha=1;};
+  for(let i=1;i<8;i++){const lat=-Math.PI/2+i*Math.PI/8;curve(k=>{const lo=k*2*Math.PI;return P(Math.cos(lat)*Math.cos(lo),Math.sin(lat),Math.cos(lat)*Math.sin(lo));},C.alg);}
+  for(let j=0;j<12;j++){const lo=j*Math.PI/6;curve(k=>{const la=-Math.PI/2+k*Math.PI;return P(Math.cos(la)*Math.cos(lo),Math.sin(la),Math.cos(la)*Math.sin(lo));},C.geo);}
+  // orbit (ellipse) tilted
+  const tilt=0.5,ct=Math.cos(tilt),st=Math.sin(tilt);
+  const O=(u)=>{const ex=1.45*Math.cos(u)+0.35,ez=1.15*Math.sin(u);const yy=-ex*st*0.3,zz=ez;return[cx+ex*R*0.95,cy-(yy*ct-zz*0.28)*R,zz];};
+  let p0=O(0);x.lineWidth=2;x.strokeStyle=C.calc;
+  for(let k=1;k<=120;k++){const p=O(k/120*Math.PI*2);x.globalAlpha=p[2]<0?0.95:0.3;line(x,p0[0],p0[1],p[0],p[1]);p0=p;}
+  x.globalAlpha=1;const s=O(t*0.9);dotc(x,s[0],s[1],7,C.yellow);x.globalAlpha=0.3;dotc(x,s[0],s[1],13,C.yellow);x.globalAlpha=1;
+});},leave(){this.stop&&this.stop();}};
+
+/* ================= 3. pixel matrix ================= */
+(function(){
+  const pat=['..........','..######..','.#......#.','#..#..#..#','#........#','#.#....#.#','#..####..#','.#......#.','..######..','..........'];
+  const g=$('#pixgrid');let h='';
+  pat.forEach((row,i)=>[...row].forEach((ch,j)=>{
+    const v=ch==='#'?Math.round(20+((i*7+j*3)%5)*6):Math.round(225+((i+j)%3)*10);
+    h+=`<div data-i="${i+1}" data-j="${j+1}" data-v="${v}" style="background:rgb(${v},${v},${v});color:${v>128?'#333':'#bbb'}">${v}</div>`;
+  }));
+  g.innerHTML=h;
+  g.addEventListener('mouseover',e=>{const d=e.target.closest('div[data-v]');if(!d)return;
+    $('#pixOut').innerHTML=`a<sub>${d.dataset.i},${d.dataset.j}</sub> = <b>${d.dataset.v}</b> &nbsp;(row ${d.dataset.i}, column ${d.dataset.j})`;});
+})();
+
+/* ================= 3b. gaussian blur ================= */
+const BL={N:240,src:null,out:null,hx:30,hy:146,w:[1]};
+const blOff=document.createElement('canvas');blOff.width=blOff.height=240;
+function blurSrc(){const c=document.createElement('canvas');c.width=c.height=240;const x=c.getContext('2d');
+  x.fillStyle='#16192b';x.fillRect(0,0,240,240);
+  for(let i=0;i<6;i++)for(let j=0;j<6;j++)if((i+j)%2){x.fillStyle='#e6e6e6';x.fillRect(14+i*14,14+j*14,14,14);}
+  x.fillStyle='#b4b4b4';x.beginPath();x.arc(172,58,38,0,Math.PI*2);x.fill();
+  x.fillStyle='#ffffff';for(let k=0;k<8;k++)x.fillRect(14+k*12,120,5,52);
+  x.font='bold 66px system-ui,-apple-system,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('CS',176,150);
+  x.strokeStyle='#fff';x.lineWidth=1;line(x,14,196,226,196);x.lineWidth=2;line(x,14,212,226,226);
+  for(let k=0;k<10;k++)x.fillRect(18+k*21,184,2,2);
+  const d=x.getImageData(0,0,240,240).data,g=new Float32Array(240*240);for(let i=0;i<g.length;i++)g[i]=d[i*4];return g;}
+function gaussW(s){if(s<0.05)return[1];const r=Math.max(1,Math.ceil(3*s)),w=[];let sum=0;
+  for(let i=-r;i<=r;i++){const v=Math.exp(-i*i/(2*s*s));w.push(v);sum+=v;}return w.map(v=>v/sum);}
+function blurImg(g,w){const N=BL.N,r=(w.length-1)/2,tmp=new Float32Array(N*N),out=new Float32Array(N*N);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let a=0;for(let k=-r;k<=r;k++){const xx=Math.min(N-1,Math.max(0,x+k));a+=g[y*N+xx]*w[k+r];}tmp[y*N+x]=a;}
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let a=0;for(let k=-r;k<=r;k++){const yy=Math.min(N-1,Math.max(0,y+k));a+=tmp[yy*N+x]*w[k+r];}out[y*N+x]=a;}
+  return out;}
+function paintBlur(cv,g){const o=blOff.getContext('2d'),im=o.createImageData(240,240),D=im.data;
+  for(let i=0;i<g.length;i++){const v=g[i];D[i*4]=v;D[i*4+1]=v;D[i*4+2]=v;D[i*4+3]=255;}o.putImageData(im,0,0);
+  const x=setup(cv);x.imageSmoothingEnabled=false;x.clearRect(0,0,240,240);x.drawImage(blOff,0,0,240,240);
+  const r=(BL.w.length-1)/2;x.strokeStyle=C.red;x.lineWidth=1.5;x.strokeRect(BL.hx-r-0.5,BL.hy-r-0.5,2*r+2,2*r+2);
+  x.fillStyle=C.red;x.fillRect(BL.hx,BL.hy,1.5,1.5);}
+function drawKernel(w,s){
+  const cv=$('#cvKernel'),x=setup(cv),W=cv._w,H=cv._h;x.clearRect(0,0,W,H);
+  const n=w.length,mx=Math.max(...w),hs=150,cs=hs/n,ox=16,oy=30;
+  label(x,`2D kernel: ${n} × ${n} matrix`,ox,14,C.muted,12,'left',600);
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const v=w[i]*w[j]/(mx*mx);
+    x.fillStyle=`rgba(255,159,67,${0.06+0.94*v})`;x.fillRect(ox+j*cs+0.5,oy+i*cs+0.5,cs-1,cs-1);
+    if(n<=5)label(x,(w[i]*w[j]*100).toFixed(1)+'%',ox+j*cs+cs/2,oy+i*cs+cs/2,v>0.5?'#1a1206':C.text,n<=3?13:11,'center',600);}
+  const bx0=200,bx1=W-16,by0=H-24,by1=30,r=(n-1)/2,R=Math.max(r,3);
+  label(x,'1D weights (they add up to 1)',bx0,14,C.muted,12,'left',600);
+  x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,bx0,by0,bx1,by0);
+  const X=i=>bx0+(i+R+0.5)/(2*R+1)*(bx1-bx0),bw=(bx1-bx0)/(2*R+1)*0.7;
+  w.forEach((v,k)=>{const i=k-r,h=v/mx*(by0-by1);x.fillStyle='rgba(255,159,67,.75)';x.fillRect(X(i)-bw/2,by0-h,bw,h);});
+  if(s>=0.05){x.strokeStyle=C.yellow;x.lineWidth=2.5;x.beginPath();for(let k=0;k<=200;k++){const t=-R-0.5+(2*R+1)*k/200,v=Math.exp(-t*t/(2*s*s));
+    const px=bx0+(t+R+0.5)/(2*R+1)*(bx1-bx0),py=by0-v*(by0-by1);k?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();}
+  const step=R>8?Math.ceil(R/4):1;for(let i=-R;i<=R;i+=step)label(x,String(i),X(i),by0+12,C.muted,10,'center',400);
+  label(x,`center weight ${(w[r]*100).toFixed(1)}%`,bx1,by1-6,C.yellow,12,'right',700);
+}
+function blurCalc(){
+  const N=BL.N,g=BL.src,K=[1,2,1,2,4,2,1,2,1],vals=[];let sum=0;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=Math.min(N-1,Math.max(0,BL.hx+dx)),yy=Math.min(N-1,Math.max(0,BL.hy+dy));vals.push(Math.round(g[yy*N+xx]));}
+  vals.forEach((v,i)=>sum+=v*K[i]);
+  const cell=(v,i)=>`<span style="${i===4?'color:var(--red);font-weight:700':''}">${v}</span>`;
+  $('#blurCalc').innerHTML=`<div class="matrix" style="grid-template-columns:repeat(3,auto);font-size:14px">${vals.map(cell).join('')}</div>`+
+    `<span class="op">⊙</span><span class="m" style="font-size:17px">1/16</span><div class="matrix" style="grid-template-columns:repeat(3,auto);font-size:14px">${K.map(cell).join('')}</div>`+
+    `<span class="op">=</span><span class="box">${sum} / 16 = <b style="color:var(--yellow)">${Math.round(sum/16)}</b></span>`+
+    `<span class="muted" style="font-family:system-ui;font-size:13px">multiply matching entries, add up. Old value ${vals[4]} → new ${Math.round(sum/16)}</span>`;
+}
+function drawBlur(recalc){
+  const s=+$('#blurS').value;$('#blurSv').textContent=s.toFixed(1);if(!BL.src)BL.src=blurSrc();
+  if(recalc||!BL.out){BL.w=gaussW(s);BL.out=s<0.05?BL.src:blurImg(BL.src,BL.w);}
+  $('#blurLbl').textContent=s<0.05?'blurred (σ = 0: no blur)':`blurred with a ${BL.w.length}×${BL.w.length} kernel`;
+  paintBlur($('#cvBlurA'),BL.src);paintBlur($('#cvBlurB'),BL.out);drawKernel(BL.w,s);blurCalc();
+}
+$('#blurS').addEventListener('input',()=>drawBlur(true));
+['#cvBlurA','#cvBlurB'].forEach(id=>$(id).addEventListener('pointermove',e=>{const cv=$(id);if(!cv._w)return;const p=mpos(cv,e);
+  BL.hx=Math.max(0,Math.min(239,Math.floor(p.x)));BL.hy=Math.max(0,Math.min(239,Math.floor(p.y)));drawBlur(false);}));
+viz.blur={enter(){drawBlur(false);}};
+
+/* ================= 4. transformation ================= */
+const TM={a:1,b:0,c:0,d:1};
+function drawT(){
+  const cv=$('#cvT'),x=setup(cv),W=cv._w,H=cv._h,S=46,ox=W/2,oy=H/2;const{a,b,c,d}=TM;
+  const T=(px,py)=>[ox+(a*px+b*py)*S,oy-(c*px+d*py)*S];
+  x.clearRect(0,0,W,H);x.lineWidth=1;x.strokeStyle=C.grid;
+  for(let k=-7;k<=7;k++){line(x,ox+k*S,0,ox+k*S,H);line(x,0,oy+k*S,W,oy+k*S);}
+  x.strokeStyle=C.axis;line(x,ox,0,ox,H);line(x,0,oy,W,oy);
+  x.strokeStyle='rgba(108,140,255,.42)';x.lineWidth=1.2;
+  for(let k=-12;k<=12;k++){line(x,...T(k,-12),...T(k,12));line(x,...T(-12,k),...T(12,k));}
+  poly(x,[T(0,0),T(1,0),T(1,1),T(0,1)],'rgba(255,209,102,.3)',C.yellow,1.5);
+  const house=[[1.5,0.5],[3.5,0.5],[3.5,2],[2.5,3.1],[1.5,2]];
+  x.setLineDash([5,5]);poly(x,house.map(p=>[ox+p[0]*S,oy-p[1]*S]),null,'#5d6490',1.5);x.setLineDash([]);
+  poly(x,house.map(p=>T(...p)),'rgba(199,146,234,.22)',C.purple,2.5);
+  arrow(x,ox,oy,...T(1,0),C.red,3.5);arrow(x,ox,oy,...T(0,1),C.geo,3.5);
+  const pi=T(1.25,0),pj=T(0,1.25);label(x,'î',pi[0],pi[1]-2,C.red,18,'center',700);label(x,'ĵ',pj[0]+10,pj[1],C.geo,18,'center',700);
+  const f=v=>(v<0?'−':'')+Math.abs(v).toFixed(2);
+  $('#tMat').innerHTML=`<span style="color:var(--red)">${f(a)}</span><span style="color:var(--geo)">${f(b)}</span><span style="color:var(--red)">${f(c)}</span><span style="color:var(--geo)">${f(d)}</span>`;
+  ['a','b','c','d'].forEach(k=>$('#t'+k+'v').textContent=f(TM[k]));
+  const det=a*d-b*c;$('#tDet').textContent=f(det);
+  let msg;
+  if(Math.abs(det)<0.03)msg='<b style="color:var(--red)">det = 0</b>: the whole plane is squashed onto a line. Information is lost, so this transformation has <b>no inverse</b>.';
+  else if(det<0)msg=`<b>det &lt; 0</b>: the picture is <b>mirrored</b> (flipped). Areas are scaled by |det| = ${Math.abs(det).toFixed(2)}.`;
+  else msg=`Areas are multiplied by <b>${det.toFixed(2)}</b> and orientation is kept.`;
+  $('#tStatus').innerHTML=msg;
+}
+['a','b','c','d'].forEach(k=>$('#t'+k).addEventListener('input',e=>{TM[k]=+e.target.value;drawT();}));
+let tweenId;
+$$('#tPresets button').forEach(btn=>btn.addEventListener('click',()=>{
+  const tgt=btn.dataset.m.split(',').map(Number),from=[TM.a,TM.b,TM.c,TM.d],t0=performance.now();
+  cancelAnimationFrame(tweenId);
+  const step=now=>{let p=Math.min(1,(now-t0)/700);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    ['a','b','c','d'].forEach((k,i)=>{TM[k]=from[i]+(tgt[i]-from[i])*p;$('#t'+k).value=TM[k];});drawT();
+    if(p<1)tweenId=requestAnimationFrame(step);};
+  tweenId=requestAnimationFrame(step);
+}));
+/* ---- 3D mode ---- */
+let tMode='2d',stop3=null;const M3={m:[1,0,0,0,1,0,0,0,1]},view3={yaw:-0.75,drag:false,lx:0};
+const P3={id:[1,0,0,0,1,0,0,0,1],rz:[.7071,-.7071,0,.7071,.7071,0,0,0,1],rx:[1,0,0,0,.866,-.5,0,.5,.866],
+  zoom:[1.5,0,0,0,1.5,0,0,0,1.5],tall:[1,0,0,0,1,0,0,0,2],shear:[1,0,.8,0,1,0,0,0,1],mirror:[-1,0,0,0,1,0,0,0,1],flat:[1,0,0,0,1,0,0,0,0]};
+function drawT3(){
+  const cv=$('#cvT3'),x=setup(cv),W=cv._w,H=cv._h,s=122,cx=W/2+5,cy=H/2+55,e=0.5,ce=Math.cos(e),se=Math.sin(e),
+    cw=Math.cos(view3.yaw),sw=Math.sin(view3.yaw),m=M3.m;
+  const pr=p=>{const xr=p[0]*cw-p[1]*sw,yr=p[0]*sw+p[1]*cw;return[cx+xr*s,cy-(p[2]*ce+yr*se)*s,yr*ce-p[2]*se];};
+  const T=p=>[m[0]*p[0]+m[1]*p[1]+m[2]*p[2],m[3]*p[0]+m[4]*p[1]+m[5]*p[2],m[6]*p[0]+m[7]*p[1]+m[8]*p[2]];
+  const L3=(a,b)=>{const p=pr(a),q=pr(b);line(x,p[0],p[1],q[0],q[1]);};
+  x.clearRect(0,0,W,H);
+  x.strokeStyle=C.grid;x.lineWidth=1;for(let k=-3;k<=3;k++){L3([k,-3,0],[k,3,0]);L3([-3,k,0],[3,k,0]);}
+  x.strokeStyle='rgba(108,140,255,.4)';x.lineWidth=1.2;for(let k=-3;k<=3;k++){L3(T([k,-3,0]),T([k,3,0]));L3(T([-3,k,0]),T([3,k,0]));}
+  const V=[...Array(8)].map((_,i)=>[i&1,(i>>1)&1,(i>>2)&1]);
+  const edges=[[0,1],[1,3],[3,2],[2,0],[4,5],[5,7],[7,6],[6,4],[0,4],[1,5],[2,6],[3,7]];
+  x.setLineDash([4,4]);x.strokeStyle='#5d6490';x.lineWidth=1.3;edges.forEach(([a,b])=>L3(V[a],V[b]));x.setLineDash([]);
+  const TV=V.map(v=>pr(T(v)));const faces=[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];
+  faces.map(f=>({f,d:f.reduce((a,i)=>a+TV[i][2],0)/4})).sort((a,b)=>b.d-a.d)
+    .forEach(({f})=>poly(x,f.map(i=>TV[i]),'rgba(255,209,102,.17)',C.yellow,1.6));
+  const O=pr([0,0,0]);
+  [[0,C.red,'î'],[1,C.geo,'ĵ'],[2,C.purple,'k̂']].forEach(([j,col,n])=>{const v=[m[j],m[3+j],m[6+j]];if(Math.hypot(...v)<0.05)return;
+    const p=pr(v);arrow(x,O[0],O[1],p[0],p[1],col,3.5);const pl=pr(v.map(c=>c*1.2));label(x,n,pl[0],pl[1],col,18,'center',700);});
+  label(x,'drag to rotate the view',10,16,C.muted,12,'left',500);
+  const f=v=>(v<0?'−':'')+Math.abs(v).toFixed(2),cols=['var(--red)','var(--geo)','var(--purple)'];
+  $('#tMat3').innerHTML=m.map((v,i)=>`<span style="color:${cols[i%3]}">${f(v)}</span>`).join('');
+  m.forEach((v,i)=>{const el=$('#m3_'+i);if(document.activeElement!==el)el.value=v;$('#m3v_'+i).textContent=f(v);});
+  const det=m[0]*(m[4]*m[8]-m[5]*m[7])-m[1]*(m[3]*m[8]-m[5]*m[6])+m[2]*(m[3]*m[7]-m[4]*m[6]);$('#tDet3').textContent=f(det);
+  let msg;
+  if(Math.abs(det)<0.03)msg='<b style="color:var(--red)">det = 0</b>: 3D space is flattened onto a plane, like a camera turning the 3D world into a flat photo. Depth is lost, so there is <b>no inverse</b>.';
+  else if(det<0)msg=`<b>det &lt; 0</b>: space is <b>mirrored</b> (a left hand becomes a right hand). Volume is scaled by |det| = ${Math.abs(det).toFixed(2)}.`;
+  else msg=`The cube’s <b>volume</b> is multiplied by <b>${det.toFixed(2)}</b> and orientation is kept.`;
+  $('#tStatus3').innerHTML=msg;
+}
+for(let i=0;i<9;i++)$('#m3_'+i).addEventListener('input',e=>{cancelAnimationFrame(tween3Id);M3.m[i]=+e.target.value;if(!stop3)drawT3();});
+let tween3Id;
+$$('#t3Presets button').forEach(btn=>btn.addEventListener('click',()=>{
+  const tgt=P3[btn.dataset.p],from=M3.m.slice(),t0=performance.now();cancelAnimationFrame(tween3Id);
+  const step=now=>{let p=Math.min(1,(now-t0)/800);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;M3.m=from.map((v,i)=>v+(tgt[i]-v)*p);
+    if(!stop3)drawT3();if(p<1)tween3Id=requestAnimationFrame(step);};
+  tween3Id=requestAnimationFrame(step);
+}));
+(function(){const cv=$('#cvT3');
+  cv.addEventListener('pointerdown',e=>{view3.drag=true;view3.lx=e.clientX;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
+  cv.addEventListener('pointermove',e=>{if(!view3.drag)return;view3.yaw-=(e.clientX-view3.lx)*0.01;view3.lx=e.clientX;});
+  cv.addEventListener('pointerup',()=>{view3.drag=false;cv.style.cursor='grab';});
+})();
+function start3(){if(stop3)return;let last=0;stop3=loop(t=>{if(!view3.drag)view3.yaw+=(t-last)*0.25;last=t;drawT3();});}
+function end3(){if(stop3){stop3();stop3=null;}}
+$$('#tModeBtns button').forEach(btn=>btn.addEventListener('click',()=>{tMode=btn.dataset.mode;
+  $$('#tModeBtns button').forEach(b=>b.classList.toggle('on',b===btn));const is3=tMode==='3d';
+  $('#cvT').style.display=is3?'none':'';$('#cvT3').style.display=is3?'':'none';
+  $('#t2d').style.display=is3?'none':'';$('#t3d').style.display=is3?'':'none';
+  if(is3)start3();else{end3();drawT();}
+}));
+viz.transform={enter(){drawT();if(tMode==='3d')start3();},leave(){end3();}};
+
+/* ================= 5. neural net svg ================= */
+viz.nn={enter(){
+  const svg=$('#nn');if(svg.dataset.done)return;svg.dataset.done=1;
+  const layers=[3,4,2],xs=[60,260,460],top=48,H=290;
+  const pos=layers.map((n,li)=>Array.from({length:n},(_,i)=>[xs[li],top+(i+0.5)*(H-top)/n]));
+  let s='';
+  for(let li=0;li<2;li++)for(const p of pos[li])for(const q of pos[li+1])
+    s+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#6c8cff" stroke-opacity=".5" stroke-width="1.6"/>`;
+  const names=[['x₁','x₂','x₃'],['h₁','h₂','h₃','h₄'],['y₁','y₂']],cols=[C.geo,C.alg,C.calc];
+  pos.forEach((L,li)=>L.forEach((p,i)=>{s+=`<circle cx="${p[0]}" cy="${p[1]}" r="22" fill="#1d2240" stroke="${cols[li]}" stroke-width="3"/>`+
+    `<text x="${p[0]}" y="${p[1]+6}" fill="#eef0fb" font-size="17" text-anchor="middle" font-family="Cambria Math,Times New Roman,serif">${names[li][i]}</text>`;}));
+  const lab=(t,x,col)=>`<text x="${x}" y="18" fill="${col}" font-size="14" font-weight="700" text-anchor="middle" font-family="system-ui">${t}</text>`;
+  s+=lab('input x (3)',60,C.geo)+lab('W₁ : 4×3',160,C.muted)+lab('hidden (4)',260,C.alg)+lab('W₂ : 2×4',360,C.muted)+lab('output y (2)',460,C.calc);
+  svg.innerHTML=s;
+}};
+
+/* ================= 7. systems ================= */
+const SYP={one:[{a:1,b:1,c:3},{a:1,b:-1,c:1}],none:[{a:1,b:2,c:3},{a:2,b:4,c:7}],inf:[{a:1,b:2,c:3},{a:2,b:4,c:6}]};
+const SY={L1:{...SYP.one[0]},L2:{...SYP.one[1]}};
+function fmtEq(L){const parts=[];[[L.a,'x'],[L.b,'y']].forEach(([k,v])=>{if(Math.abs(k)<1e-9)return;const m=Math.abs(k);
+  const body=(Math.abs(m-1)<1e-9?'':fmtN(m))+v;parts.push(parts.length?(k<0?' − ':' + ')+body:(k<0?'−':'')+body);});
+  return (parts.join('')||'0')+' = '+sgn(L.c);}
+function drawSys(){
+  const cv=$('#cvSys'),x=setup(cv),W=cv._w,H=cv._h,S=36,ox=W/2,oy=H/2,{L1,L2}=SY;
+  const P=(px,py)=>[ox+px*S,oy-py*S];
+  x.clearRect(0,0,W,H);x.lineWidth=1;x.strokeStyle=C.grid;
+  for(let k=-7;k<=7;k++){line(x,ox+k*S,0,ox+k*S,H);line(x,0,oy+k*S,W,oy+k*S);}
+  x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,ox,0,ox,H);line(x,0,oy,W,oy);
+  for(let k=-6;k<=6;k+=2){if(k)label(x,String(k),ox+k*S,oy+12,C.muted,11,'center',400);}
+  const D=L1.a*L2.b-L2.a*L1.b;
+  const same=Math.abs(D)<1e-9&&Math.abs(L1.a*L2.c-L2.a*L1.c)<1e-9&&Math.abs(L1.b*L2.c-L2.b*L1.c)<1e-9;
+  const drawL=(L,col,w)=>{x.strokeStyle=col;x.lineWidth=w;
+    if(Math.abs(L.b)>1e-9){line(x,...P(-10,(L.c+10*L.a)/L.b),...P(10,(L.c-10*L.a)/L.b));}
+    else if(Math.abs(L.a)>1e-9){line(x,...P(L.c/L.a,-10),...P(L.c/L.a,10));}};
+  if(same){x.globalAlpha=.35;drawL(L1,C.yellow,12);x.globalAlpha=1;}
+  drawL(L1,C.alg,3);x.setLineDash(same?[10,8]:[]);drawL(L2,C.calc,3);x.setLineDash([]);
+  let out;
+  if(Math.abs(D)>1e-9){const sx=(L1.c*L2.b-L2.c*L1.b)/D,sy=(L1.a*L2.c-L2.a*L1.c)/D;const p=P(sx,sy);
+    x.globalAlpha=.3;dotc(x,p[0],p[1],14,C.yellow);x.globalAlpha=1;dotc(x,p[0],p[1],6,C.yellow);
+    label(x,`(${sgn(sx)}, ${sgn(sy)})`,p[0]+14,p[1]-16,C.yellow,15);
+    out=`<b style="color:var(--yellow)">Exactly one solution</b>: x = ${sgn(sx)}, y = ${sgn(sy)}. The lines cross once. det = ${sgn(D)} ≠ 0.`;}
+  else if(same)out='<b style="color:var(--yellow)">Infinitely many solutions</b>: both equations describe the <i>same</i> line (one is a multiple of the other). det = 0.';
+  else out='<b style="color:var(--red)">No solution</b>: the lines are parallel and never meet. Elimination gives a contradiction like 0 = 1. det = 0.';
+  $('#sysOut').innerHTML=out;
+  $('#sysEq').innerHTML=`<span style="color:var(--alg)">■</span> ${fmtEq(L1)}<br><span style="color:var(--calc)">■</span> ${fmtEq(L2)}`;
+  ['a','b','c'].forEach(k=>{$('#s2'+k).value=L2[k];$('#s2'+k+'v').textContent=sgn(L2[k]);});
+}
+['a','b','c'].forEach(k=>$('#s2'+k).addEventListener('input',e=>{SY.L2[k]=+e.target.value;$$('#sysPresets button').forEach(b=>b.classList.remove('on'));drawSys();}));
+$$('#sysPresets button').forEach(btn=>btn.addEventListener('click',()=>{const p=SYP[btn.dataset.p];SY.L1={...p[0]};SY.L2={...p[1]};
+  $$('#sysPresets button').forEach(b=>b.classList.toggle('on',b===btn));drawSys();}));
+viz.systems={enter(){drawSys();}};
+
+/* ================= 8. vectors ================= */
+viz.vectors={enter(){const cv=$('#cvVec');this.stop=loop(t=>{
+  const x=setup(cv),W=cv._w,H=cv._h,ox=70,oy=H-60,R=245;x.clearRect(0,0,W,H);
+  x.strokeStyle=C.grid;x.lineWidth=1;for(let k=0;k<12;k++){line(x,ox+k*40,0,ox+k*40,H);line(x,0,oy-k*40,W,oy-k*40);}
+  x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,ox,0,ox,H);line(x,0,oy,W,oy);
+  const cyc=t%4.2,p=Math.min(1,cyc/3),s=R*p*(2-p);
+  x.setLineDash([6,6]);x.strokeStyle=C.muted;x.lineWidth=1.5;x.beginPath();x.arc(ox,oy,Math.max(s,0.1),-Math.PI/2,0);x.stroke();x.setLineDash([]);
+  const movers=[[1,0,C.alg,'→  (1, 0)'],[0,1,C.alg,'↑  (0, 1)'],[1,1,C.red,'→+↑ (1, 1)  length 1.41'],[Math.SQRT1_2,Math.SQRT1_2,C.geo,'normalized (0.71, 0.71)']];
+  movers.forEach(([vx,vy,col,lab],i)=>{const px=ox+vx*s,py=oy-vy*s;x.globalAlpha=.55;arrow(x,ox,oy,px,py,col,2.5,9);x.globalAlpha=1;dotc(x,px,py,9,col);
+    if(p>0.35){const off=i===2?[0,-22]:i===3?[14,14]:i===1?[14,0]:[-30,-18];label(x,lab,px+off[0],py+off[1],col,13,i===2?'center':'left');}});
+  label(x,'dashed circle = where speed-1 players should be',ox+8,24,C.muted,13,'left',500);
+});},leave(){this.stop&&this.stop();}};
+
+/* ================= 9. dot product ================= */
+const DOT={b:[2.2,1.8],drag:false};const DA=[0,3];
+function drawDot(){
+  const cv=$('#cvDot'),x=setup(cv),W=cv._w,H=cv._h,S=48,ox=W/2,oy=H/2+50;x.clearRect(0,0,W,H);
+  x.strokeStyle=C.grid;x.lineWidth=1;for(let k=-5;k<=5;k++){line(x,ox+k*S,0,ox+k*S,H);line(x,0,oy+k*S,W,oy+k*S);}
+  x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,ox,0,ox,H);line(x,0,oy,W,oy);
+  // surface
+  x.fillStyle='rgba(46,196,166,.15)';x.fillRect(ox-130,oy,260,10);x.strokeStyle=C.geo;line(x,ox-130,oy,ox+130,oy);
+  const b=DOT.b,lb=Math.hypot(b[0],b[1]),la=3,dp=DA[0]*b[0]+DA[1]*b[1],cos=dp/(la*lb),th=Math.acos(Math.max(-1,Math.min(1,cos)));
+  // projection
+  const pr=dp/(la*la);x.setLineDash([5,5]);x.strokeStyle=C.yellow;x.lineWidth=1.5;line(x,ox+b[0]*S,oy-b[1]*S,ox,oy-pr*3*S);x.setLineDash([]);
+  x.strokeStyle='rgba(255,209,102,.6)';x.lineWidth=7;line(x,ox,oy,ox,oy-pr*3*S);
+  // arc
+  const angA=Math.PI/2,angB=Math.atan2(b[1],b[0]);let diff=angB-angA;while(diff>Math.PI)diff-=2*Math.PI;while(diff<=-Math.PI)diff+=2*Math.PI;
+  x.strokeStyle=C.text;x.lineWidth=1.8;x.beginPath();x.arc(ox,oy,32,-angA,-angB,diff>0);x.stroke();
+  const mid=angA+diff/2;label(x,'θ',ox+48*Math.cos(mid),oy-48*Math.sin(mid),C.text,16,'center',700);
+  arrow(x,ox,oy,ox+DA[0]*S,oy-DA[1]*S,C.geo,4);arrow(x,ox,oy,ox+b[0]*S,oy-b[1]*S,C.yellow,4);
+  label(x,'a = normal (0, 3)',ox+10,oy-DA[1]*S-12,C.geo,14);
+  const bx=ox+b[0]*S,rightSide=b[0]>=0&&bx<W-150;label(x,`b = light (${b[0].toFixed(1)}, ${b[1].toFixed(1)})`,bx+(rightSide?12:-12),oy-b[1]*S-16,C.yellow,14,rightSide?'left':'right');
+  dotc(x,ox+b[0]*S,oy-b[1]*S,7,C.yellow);
+  label(x,'drag anywhere',10,18,C.muted,12,'left',500);
+  const bright=Math.max(0,cos);
+  $('#dotOut').innerHTML=`a·b = <b>${dp.toFixed(2)}</b><br>θ = <b>${(th*180/Math.PI).toFixed(0)}°</b> &nbsp; cos θ = <b>${cos.toFixed(2)}</b><br>top brightness:<br>max(0, cos θ) = <b style="color:var(--yellow)">${(bright*100).toFixed(0)}%</b>`;
+  drawSphere();
+}
+function drawSphere(){
+  const cv=$('#cvSph');setup(cv);const x=cv.getContext('2d'),Wp=cv.width,Hp=cv.height;
+  const img=x.createImageData(Wp,Hp),D=img.data,R=Wp*0.34,cx=Wp/2,cy=Hp/2;
+  const lb=Math.hypot(DOT.b[0],DOT.b[1]);const L=norm([DOT.b[0]/lb,DOT.b[1]/lb,0.45]);const Hh=norm([L[0],L[1],L[2]+1]);
+  for(let j=0;j<Hp;j++)for(let i=0;i<Wp;i++){const nx=(i-cx)/R,ny=-(j-cy)/R,r2=nx*nx+ny*ny,k=(j*Wp+i)*4;
+    if(r2>1){D[k+3]=0;continue;}const nz=Math.sqrt(1-r2);const lam=Math.max(0,nx*L[0]+ny*L[1]+nz*L[2]);
+    const sp=Math.pow(Math.max(0,nx*Hh[0]+ny*Hh[1]+nz*Hh[2]),40);const k2=0.07+0.93*lam;
+    D[k]=205*k2+230*sp;D[k+1]=212*k2+230*sp;D[k+2]=240*k2+230*sp;D[k+3]=r2>0.985?Math.round(255*(1-r2)/0.015):255;}
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,Wp,Hp);x.putImageData(img,0,0);x.setTransform(2,0,0,2,0,0);
+  const W=cv._w,sx=W/2+DOT.b[0]/lb*W*0.43,sy=W/2-DOT.b[1]/lb*W*0.43;
+  x.strokeStyle=C.yellow;x.lineWidth=2;for(let k=0;k<8;k++){const a=k*Math.PI/4;line(x,sx+Math.cos(a)*11,sy+Math.sin(a)*11,sx+Math.cos(a)*16,sy+Math.sin(a)*16);}
+  dotc(x,sx,sy,8,C.yellow);
+}
+(function(){const cv=$('#cvDot');
+  const set=e=>{const p=mpos(cv,e),S=48;let bx=(p.x-cv._w/2)/S,by=-(p.y-(cv._h/2+50))/S;const l=Math.hypot(bx,by);
+    if(l<0.6){bx=bx/(l||1)*0.6;by=by/(l||1)*0.6;}if(l>4){bx=bx/l*4;by=by/l*4;}DOT.b=[bx,by];drawDot();};
+  cv.addEventListener('pointerdown',e=>{DOT.drag=true;cv.setPointerCapture(e.pointerId);set(e);});
+  cv.addEventListener('pointermove',e=>{if(DOT.drag)set(e);});
+  cv.addEventListener('pointerup',()=>DOT.drag=false);
+})();
+viz.dot={enter(){drawDot();}};
+
+/* ================= 10. cross product ================= */
+viz.cross={enter(){const cv=$('#cvCross');this.stop=loop(t=>{
+  const x=setup(cv),W=cv._w,H=cv._h,s=165,cx=W/2-10,cy=H/2+40;x.clearRect(0,0,W,H);
+  const yaw=-2.35+0.45*Math.sin(t*0.6),e=0.5,cyw=Math.cos(yaw),syw=Math.sin(yaw);
+  const P=(p)=>{const xr=p[0]*cyw-p[1]*syw,yr=p[0]*syw+p[1]*cyw;return[cx+xr*s,cy-(p[2]*Math.cos(e)+yr*Math.sin(e))*s];};
+  const O=P([0,0,0]);
+  [[[1.45,0,0],'x'],[[0,1.45,0],'y'],[[0,0,1.45],'z']].forEach(([v,n])=>{const q=P(v);arrow(x,O[0],O[1],q[0],q[1],C.axis,2,9);
+    const ql=P(v.map(c=>c*1.1));label(x,n,ql[0],ql[1],C.muted,15,'center',600);});
+  const A=[1,0,0],B=[0,1,0],Cc=[0,0,1];const pa=P(A),pb=P(B),pc=P(Cc);
+  poly(x,[pa,pb,pc],'rgba(46,196,166,.18)',C.geo,1.5);
+  arrow(x,pa[0],pa[1],pb[0],pb[1],C.red,3.5);arrow(x,pa[0],pa[1],pc[0],pc[1],C.yellow,3.5);
+  const G=[1/3,1/3,1/3],k=0.75/Math.sqrt(3),Ntip=[G[0]+k,G[1]+k,G[2]+k];const pg=P(G),pn=P(Ntip);
+  arrow(x,pg[0],pg[1],pn[0],pn[1],C.geo,4.5,13);dotc(x,pg[0],pg[1],4,C.geo);
+  [[pa,'A (1,0,0)',-14,10],[pb,'B (0,1,0)',10,12],[pc,'C (0,0,1)',12,-6]].forEach(([p,t2,dx,dy])=>{dotc(x,p[0],p[1],5,C.text);label(x,t2,p[0]+dx,p[1]+dy,C.text,13,dx<0?'right':'left');});
+  const m1=P([0.5,0.5,0]),m2=P([0.5,0,0.5]);label(x,'AB',m1[0]+8,m1[1]+12,C.red,14);label(x,'AC',m2[0]-10,m2[1]-4,C.yellow,14,'right');
+  label(x,'n = AB × AC',pn[0]+10,pn[1]-6,C.geo,15,'left',700);
+});},leave(){this.stop&&this.stop();}};
+
+/* ================= 11. ray tracer ================= */
+viz.ray={enter(){
+  const cv=$('#cvRay'),w=320,h=180,off=document.createElement('canvas');off.width=w;off.height=h;
+  const octx=off.getContext('2d'),img=octx.createImageData(w,h),D=img.data;let lx=-1.4;setup(cv);
+  cv.onpointermove=e=>{const p=mpos(cv,e);lx=-3.5+7*p.x/cv._w;};
+  const O=[0,1.4,-3.2];
+  const hitS=(ox,oy,oz,dx,dy,dz,s)=>{const px=ox-s.c[0],py=oy-s.c[1],pz=oz-s.c[2];const b=px*dx+py*dy+pz*dz,cc=px*px+py*py+pz*pz-s.r*s.r,disc=b*b-cc;
+    if(disc<0)return Infinity;const q=Math.sqrt(disc);let t=-b-q;if(t>1e-3)return t;t=-b+q;return t>1e-3?t:Infinity;};
+  this.stop=loop(t=>{
+    const bounce=Math.abs(Math.sin(t*2.1));
+    const sph=[{c:[0,1+1.4*bounce,3],r:1,col:[1,.62,.26]},{c:[-2.4,.6,4.2],r:.6,col:[.42,.55,1]},{c:[2.2,.8,4.6],r:.8,col:[.18,.77,.65]}];
+    const L=norm([lx,2,-1.2]),Hv0=L;
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      let dx=((i+.5)/w*2-1)*(w/h),dy=1-(j+.5)/h*2-0.25,dz=1.7;const dl=Math.hypot(dx,dy,dz);dx/=dl;dy/=dl;dz/=dl;
+      let tm=Infinity,hit=null;for(const s of sph){const tt=hitS(O[0],O[1],O[2],dx,dy,dz,s);if(tt<tm){tm=tt;hit=s;}}
+      const tf=dy<-1e-6?-O[1]/dy:Infinity;
+      const sk=Math.max(0,dy),sky=[.36-.28*sk,.42-.32*sk,.62-.42*sk];let r,g,b2;
+      if(tf<tm){const px=O[0]+dx*tf,pz=O[2]+dz*tf;const chk=(Math.floor(px)+Math.floor(pz))&1;
+        const base=chk?[.82,.84,.92]:[.2,.23,.4];let sh=false;for(const s of sph)if(hitS(px,0,pz,L[0],L[1],L[2],s)<Infinity){sh=true;break;}
+        const kk=.22+.78*L[1]*(sh?.2:1),fog=Math.exp(-tf*.05);
+        r=base[0]*kk*fog+sky[0]*(1-fog);g=base[1]*kk*fog+sky[1]*(1-fog);b2=base[2]*kk*fog+sky[2]*(1-fog);}
+      else if(hit){const px=O[0]+dx*tm,py=O[1]+dy*tm,pz=O[2]+dz*tm;let nx=(px-hit.c[0])/hit.r,ny=(py-hit.c[1])/hit.r,nz=(pz-hit.c[2])/hit.r;
+        const lam=Math.max(0,nx*L[0]+ny*L[1]+nz*L[2]);const H=norm([L[0]-dx,L[1]-dy,L[2]-dz]);const sp=Math.pow(Math.max(0,nx*H[0]+ny*H[1]+nz*H[2]),48)*.8;
+        const k2=.14+.86*lam;r=hit.col[0]*k2+sp;g=hit.col[1]*k2+sp;b2=hit.col[2]*k2+sp;}
+      else{r=sky[0];g=sky[1];b2=sky[2];}
+      const k=(j*w+i)*4;D[k]=r*255;D[k+1]=g*255;D[k+2]=b2*255;D[k+3]=255;}
+    octx.putImageData(img,0,0);const x=setup(cv);x.imageSmoothingEnabled=true;x.drawImage(off,0,0,cv._w,cv._h);
+    const sx=(lx+3.5)/7*cv._w;dotc(x,sx,16,7,C.yellow);label(x,'light',sx+12,16,C.yellow,12);
+  });},leave(){this.stop&&this.stop();}};
+
+/* ================= 12. conics ================= */
+let conMode='par';
+$$('#conBtns button').forEach(btn=>btn.addEventListener('click',()=>{conMode=btn.dataset.mode;
+  $$('#conBtns button').forEach(b=>b.classList.toggle('on',b===btn));$('#conPar').style.display=conMode==='par'?'':'none';$('#conEll').style.display=conMode==='ell'?'':'none';}));
+viz.conics={enter(){const cv=$('#cvCon');this.stop=loop(t=>{
+  const x=setup(cv),W=cv._w,H=cv._h;x.clearRect(0,0,W,H);
+  if(conMode==='par'){
+    const S=26,ox=100,oy=H/2,P=(px,py)=>[ox+px*S,oy-py*S],X0=(W-ox)/S;
+    x.strokeStyle=C.grid;x.lineWidth=1;for(let k=-4;k<=20;k++)line(x,ox+k*S,0,ox+k*S,H);for(let k=-8;k<=8;k++)line(x,0,oy+k*S,W,oy+k*S);
+    x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,0,oy,W,oy);line(x,ox,0,ox,H);
+    x.setLineDash([6,6]);x.strokeStyle=C.muted;line(x,...P(-3,-8),...P(-3,8));x.setLineDash([]);label(x,'directrix x = −3',P(-3,0)[0]+4,H-14,C.muted,12);
+    const ys=[-6,-4.5,-3,-1.5,0,1.5,3,4.5,6],total=X0+3,dist=(t*5)%(total+3);
+    ys.forEach(y0=>{const x0=y0*y0/12;x.strokeStyle='rgba(255,209,102,.22)';x.lineWidth=1.5;line(x,...P(X0,y0),...P(x0,y0));line(x,...P(x0,y0),...P(3,0));
+      const L1=X0-x0;let pt;if(dist<L1)pt=[X0-dist,y0];else{const k=Math.min(1,(dist-L1)/(x0+3));pt=[x0+(3-x0)*k,y0*(1-k)];}
+      if(dist<=total)dotc(x,...P(...pt),5,C.yellow);});
+    x.strokeStyle=C.geo;x.lineWidth=4;x.beginPath();for(let y=-7.5;y<=7.5;y+=.1){const p=P(y*y/12,y);y===-7.5?x.moveTo(...p):x.lineTo(...p);}x.stroke();
+    const f=P(3,0),pulse=dist>total?1-(dist-total)/3:0;x.globalAlpha=.35*pulse;dotc(x,f[0],f[1],30*pulse+8,C.red);x.globalAlpha=1;
+    dotc(x,f[0],f[1],8,C.red);label(x,'F (3, 0)',f[0]-4,f[1]+22,C.red,14,'center',700);
+    label(x,'y² = 12x',P(-3.6,6.6)[0],P(-3.6,6.6)[1],C.geo,17,'left',700);
+  }else{
+    const S=44,ox=W/2,oy=H/2,P=(px,py)=>[ox+px*S,oy-py*S];
+    x.strokeStyle=C.grid;x.lineWidth=1;for(let k=-7;k<=7;k++)line(x,ox+k*S,0,ox+k*S,H);for(let k=-5;k<=5;k++)line(x,0,oy+k*S,W,oy+k*S);
+    x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,0,oy,W,oy);line(x,ox,0,ox,H);
+    x.strokeStyle=C.geo;x.lineWidth=4;x.beginPath();x.ellipse(ox,oy,5*S,3*S,0,0,Math.PI*2);x.stroke();
+    // Kepler-like speed: solve M = E - e sinE
+    const ecc=0.8,M=t*0.9;let E=M;for(let i=0;i<8;i++)E=E-(E-ecc*Math.sin(E)-M)/(1-ecc*Math.cos(E));
+    const pt=[5*Math.cos(E)+0,3*Math.sin(E)];
+    // focus at (-4,0) via E measured from centre: x = a cosE, Earth at focus (+4,0) gives fast near it
+    const F1=[-4,0],F2=[4,0],d1=Math.hypot(pt[0]-F1[0],pt[1]),d2=Math.hypot(pt[0]-F2[0],pt[1]);
+    const pp=P(...pt);x.lineWidth=2.5;x.strokeStyle=C.alg;line(x,...P(...F1),...pp);x.strokeStyle=C.calc;line(x,...P(...F2),...pp);
+    const m1=P((pt[0]+F1[0])/2,pt[1]/2),m2=P((pt[0]+F2[0])/2,pt[1]/2);
+    label(x,`d₁ = ${d1.toFixed(2)}`,m1[0],m1[1]-12,C.alg,14,'center',700);label(x,`d₂ = ${d2.toFixed(2)}`,m2[0],m2[1]-12,C.calc,14,'center',700);
+    const fa=P(...F2);dotc(x,fa[0],fa[1],14,'#3a7bd5');dotc(x,fa[0]-4,fa[1]-3,5,C.geo);label(x,'Earth (focus)',fa[0],fa[1]+26,C.text,13,'center');
+    const fb=P(...F1);dotc(x,fb[0],fb[1],5,C.muted);label(x,'focus',fb[0],fb[1]+18,C.muted,12,'center');
+    dotc(x,pp[0],pp[1],7,C.yellow);label(x,'satellite',pp[0]+12,pp[1]+(pt[1]>0?-14:14),C.yellow,13);
+    x.fillStyle='rgba(14,17,32,.85)';x.fillRect(W/2-105,H-44,210,30);label(x,`d₁ + d₂ = ${(d1+d2).toFixed(2)}`,W/2,H-29,C.yellow,17,'center',700);
+  }
+});},leave(){this.stop&&this.stop();}};
+
+/* ================= 13. Big-O ================= */
+const BIG=[['n',v=>v,C.alg],['n log₂ n',v=>v*Math.log2(v),C.geo],['n²',v=>v*v,C.calc],['2ⁿ',v=>Math.pow(2,v),C.red]];
+function fmtTime(us){if(us<1000)return us.toFixed(us<10?1:0)+' µs';if(us<1e6)return (us/1e3).toFixed(1)+' ms';if(us<6e7)return (us/1e6).toFixed(1)+' s';
+  if(us<3.6e9)return (us/6e7).toFixed(1)+' min';if(us<8.64e10)return (us/3.6e9).toFixed(1)+' hours';if(us<3.156e13)return (us/8.64e10).toFixed(1)+' days';
+  const y=us/3.156e13;return y<1e6?Math.round(y).toLocaleString('en-US')+' years':y.toExponential(1).replace('e+',' × 10^')+' years';}
+function fmtOps(v){return v<1e7?Math.round(v).toLocaleString('en-US'):v.toExponential(2).replace('e+',' × 10^');}
+function drawBig(){
+  const n=+$('#bigN').value;$('#bigNv').textContent=n;
+  const cv=$('#cvBig'),x=setup(cv),W=cv._w,H=cv._h,m={l:58,r:70,t:16,b:34};x.clearRect(0,0,W,H);
+  const xmax=Math.max(n,4),ymax=Math.max(n*n,16)*1.15;const X=v=>m.l+(v-1)/(xmax-1)*(W-m.l-m.r),Y=v=>H-m.b-v/ymax*(H-m.t-m.b);
+  x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,m.l,m.t,m.l,H-m.b);line(x,m.l,H-m.b,W-m.r,H-m.b);
+  for(let i=0;i<=4;i++){const v=1+(xmax-1)*i/4;label(x,String(Math.round(v)),X(v),H-m.b+16,C.muted,12,'center',400);
+    const yv=ymax*i/4;label(x,fmtOps(yv),m.l-8,Y(yv),C.muted,11,'right',400);x.strokeStyle=C.grid;x.lineWidth=1;if(i)line(x,m.l,Y(yv),W-m.r,Y(yv));}
+  label(x,'n',W-m.r+10,H-m.b,C.muted,13);label(x,'operations',m.l+6,m.t+4,C.muted,12,'left',500);
+  x.save();x.beginPath();x.rect(m.l,m.t,W-m.l-m.r,H-m.t-m.b);x.clip();
+  BIG.forEach(([nm,f,col])=>{x.strokeStyle=col;x.lineWidth=3;x.beginPath();for(let k=0;k<=300;k++){const v=1+(xmax-1)*k/300;const yy=Y(Math.min(f(v),ymax*2));k?x.lineTo(X(v),yy):x.moveTo(X(v),yy);}x.stroke();});
+  x.restore();
+  BIG.forEach(([nm,f,col])=>{let v=xmax,yv=f(v);if(yv>ymax){let lo=1,hi=xmax;for(let i=0;i<40;i++){const md=(lo+hi)/2;f(md)>ymax?hi=md:lo=md;}v=lo;yv=ymax;}
+    label(x,nm,Math.min(X(v)+6,W-m.r+6),Math.max(Y(yv),m.t+8),col,14,'left',700);});
+  let h='<tr><th>Growth</th><th>operations at n = '+n+'</th><th>time</th></tr>';
+  BIG.forEach(([nm,f,col])=>{const v=f(n);h+=`<tr><td><span class="dot" style="background:${col}"></span>${nm}</td><td>${fmtOps(v)}</td><td style="color:${v>1e10?'var(--red)':'var(--text)'}">${fmtTime(v)}</td></tr>`;});
+  $('#bigTable').innerHTML=h;
+}
+$('#bigN').addEventListener('input',drawBig);viz.bigo={enter(){drawBig();}};
+
+/* ================= 14. gradient descent ================= */
+const gf=x=>x*x-4*x+1,gfp=x=>2*x-4;const GD={x0:-2,hist:[-2],timer:null};
+function gdStop(){if(GD.timer){clearInterval(GD.timer);GD.timer=null;}$('#gdRun').textContent='Run ▶';}
+function gdStep(){const xc=GD.hist[GD.hist.length-1];if(Math.abs(xc)>1e6)return false;const lr=+$('#gdLr').value;const xn=xc-lr*gfp(xc);GD.hist.push(xn);drawGD();
+  return Math.abs(gfp(xn))>1e-4&&Math.abs(xn)<1e6;}
+function drawGD(){
+  const lr=+$('#gdLr').value;$('#gdLrv').textContent=lr.toFixed(2);
+  const cv=$('#cvGD'),x=setup(cv),W=cv._w,H=cv._h,m={l:44,r:16,t:16,b:30},x0=-3,x1=7,y0=-5,y1=23;x.clearRect(0,0,W,H);
+  const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+  x.strokeStyle=C.grid;x.lineWidth=1;for(let k=-2;k<=7;k++)line(x,X(k),m.t,X(k),H-m.b);for(let k=0;k<=20;k+=5)line(x,m.l,Y(k),W-m.r,Y(k));
+  x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,X(0),m.t,X(0),H-m.b);line(x,m.l,Y(0),W-m.r,Y(0));
+  for(let k=-2;k<=7;k++)label(x,String(k),X(k),H-m.b+15,C.muted,11,'center',400);for(let k=0;k<=20;k+=5)label(x,String(k),m.l-8,Y(k),C.muted,11,'right',400);
+  x.setLineDash([4,5]);x.strokeStyle=C.geo;line(x,X(2),Y(-3),X(2),H-m.b);x.setLineDash([]);label(x,'minimum x = 2',X(2)+6,Y(-3.6),C.geo,12);
+  x.save();x.beginPath();x.rect(m.l,m.t,W-m.l-m.r,H-m.t-m.b);x.clip();
+  x.strokeStyle=C.calc;x.lineWidth=3.5;x.beginPath();for(let k=0;k<=200;k++){const v=x0+(x1-x0)*k/200;k?x.lineTo(X(v),Y(gf(v))):x.moveTo(X(v),Y(gf(v)));}x.stroke();
+  const hs=GD.hist;for(let i=0;i<hs.length-1;i++){x.globalAlpha=.85;arrow(x,X(hs[i]),Y(gf(hs[i])),X(hs[i+1]),Y(gf(hs[i+1])),C.yellow,1.8,8);}
+  x.globalAlpha=1;hs.forEach((v,i)=>dotc(x,X(v),Y(gf(v)),i===hs.length-1?0:3.5,'rgba(255,209,102,.7)'));
+  const xc=hs[hs.length-1],g=gfp(xc);
+  if(Math.abs(xc)<50){x.strokeStyle=C.red;x.lineWidth=2.5;line(x,X(xc-1.6),Y(gf(xc)-1.6*g),X(xc+1.6),Y(gf(xc)+1.6*g));
+    dotc(x,X(xc),Y(gf(xc)),9,C.red);label(x,`slope f′(x) = ${g.toFixed(2)}`,X(xc)+(xc<2?14:-14),Y(gf(xc))-24,C.red,14,xc<2?'left':'right',700);}
+  x.restore();
+  const diverged=Math.abs(xc)>50;
+  $('#gdOut').innerHTML=`step <b>${hs.length-1}</b> &nbsp; x = <b>${diverged?xc.toExponential(1):xc.toFixed(4)}</b><br>f(x) = <b>${diverged?'huge':gf(xc).toFixed(4)}</b> &nbsp; f′(x) = <b>${diverged?'huge':g.toFixed(4)}</b>`;
+  let msg;const e=1e-6;
+  if(diverged)msg='<b style="color:var(--red)">Diverged!</b> The steps get bigger and bigger. The learning rate is too large.';
+  else if(lr<0.5-e)msg='<b>Small steps</b>: safe, but needs many iterations.';
+  else if(lr<0.5+e)msg='<b>η = 0.5</b>: lands <i>exactly</i> on the minimum in one step (for this parabola).';
+  else if(lr<1-e)msg='<b>Overshoots</b>: zig-zags across the valley but still converges.';
+  else if(lr<1+e)msg='<b>η = 1</b>: bounces between two points forever and never settles.';
+  else msg='<b style="color:var(--red)">η &gt; 1</b>: every step lands higher than before, so it will explode.';
+  $('#gdMsg').innerHTML=msg;
+}
+$('#gdStep').addEventListener('click',()=>{gdStop();gdStep();});
+$('#gdRun').addEventListener('click',()=>{if(GD.timer){gdStop();return;}let k=0;$('#gdRun').textContent='Pause ❚❚';
+  GD.timer=setInterval(()=>{if(!gdStep()||++k>=30)gdStop();},380);});
+$('#gdReset').addEventListener('click',()=>{gdStop();GD.hist=[GD.x0];drawGD();});
+$('#gdLr').addEventListener('input',()=>{gdStop();GD.hist=[GD.x0];drawGD();});
+$('#cvGD').addEventListener('click',e=>{const cv=$('#cvGD'),p=mpos(cv,e),m={l:44,r:16};let v=-3+(p.x-m.l)/(cv._w-m.l-m.r)*10;
+  v=Math.max(-2.8,Math.min(6.8,v));GD.x0=Math.round(v*10)/10;gdStop();GD.hist=[GD.x0];drawGD();});
+viz.gd={enter(){drawGD();},leave(){gdStop();}};
+
+/* ================= 15. optimization ================= */
+function drawOpt(){
+  const s=+$('#optX').value;$('#optXv').textContent=fmtN(s);
+  const cv=$('#cvOpt'),x=setup(cv),W=cv._w,H=cv._h;x.clearRect(0,0,W,H);
+  const A=s*(20-s),dA=20-2*s;
+  // left: rectangle
+  const U=12,cx=230,cy=H/2+8,rw=s*U,rh=(20-s)*U;
+  x.strokeStyle=C.grid;x.lineWidth=1;x.strokeRect(cx-130,cy-130,260,260);
+  poly(x,[[cx-rw/2,cy-rh/2],[cx+rw/2,cy-rh/2],[cx+rw/2,cy+rh/2],[cx-rw/2,cy+rh/2]],'rgba(255,159,67,.28)',C.calc,3);
+  if(rw>0)label(x,`x = ${fmtN(s)}`,cx,cy+rh/2+16,C.text,14,'center');if(rh>0)label(x,`20 − x = ${fmtN(20-s)}`,cx+rw/2+10,cy,C.text,14,'left');
+  label(x,`Area = ${fmtN(A)}`,cx,30,C.yellow,19,'center',800);
+  label(x,'perimeter is always 40',cx,10,C.muted,12,'center',500);
+  // right: graph
+  const gx0=470,gx1=W-40,gy0=H-36,gy1=24,X=v=>gx0+v/20*(gx1-gx0),Y=v=>gy0-v/110*(gy0-gy1);
+  x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,gx0,gy1,gx0,gy0);line(x,gx0,gy0,gx1,gy0);
+  for(let k=0;k<=20;k+=5)label(x,String(k),X(k),gy0+15,C.muted,12,'center',400);for(let k=0;k<=100;k+=25){label(x,String(k),gx0-8,Y(k),C.muted,12,'right',400);x.strokeStyle=C.grid;x.lineWidth=1;if(k)line(x,gx0,Y(k),gx1,Y(k));}
+  label(x,'x',gx1+12,gy0,C.muted,13);label(x,'A(x)',gx0+8,gy1-6,C.muted,13);
+  x.setLineDash([4,5]);x.strokeStyle=C.geo;line(x,X(10),Y(100),X(10),gy0);x.setLineDash([]);
+  x.strokeStyle=C.calc;x.lineWidth=3.5;x.beginPath();for(let k=0;k<=200;k++){const v=20*k/200;k?x.lineTo(X(v),Y(v*(20-v))):x.moveTo(X(v),Y(v*(20-v)));}x.stroke();
+  const atMax=Math.abs(dA)<1e-9;x.strokeStyle=atMax?C.geo:C.red;x.lineWidth=2.5;line(x,X(Math.max(0,s-3)),Y(A-dA*(s-Math.max(0,s-3))),X(Math.min(20,s+3)),Y(A+dA*(Math.min(20,s+3)-s)));
+  dotc(x,X(s),Y(A),8,atMax?C.geo:C.red);
+  label(x,atMax?'slope A′(x) = 0 → MAXIMUM!':`slope A′(x) = ${fmtN(dA)}`,X(s)+(s<10?14:-14),Y(A)-20,atMax?C.geo:C.red,15,s<10?'left':'right',700);
+}
+$('#optX').addEventListener('input',drawOpt);viz.opt={enter(){drawOpt();}};
+
+/* ================= 16. integral ================= */
+const vF=t=>3+2*Math.sin(0.8*t)+0.1*t*t,EXACT=30+2.5*(1-Math.cos(8))+100/3;
+function drawInt(){
+  const n=+$('#intN').value;$('#intNv').textContent=n;
+  const cv=$('#cvInt'),x=setup(cv),W=cv._w,H=cv._h,m={l:48,r:16,t:16,b:34};x.clearRect(0,0,W,H);
+  const X=t=>m.l+t/10*(W-m.l-m.r),Y=v=>H-m.b-v/16*(H-m.t-m.b);
+  x.strokeStyle=C.grid;x.lineWidth=1;for(let k=0;k<=16;k+=4)line(x,m.l,Y(k),W-m.r,Y(k));
+  x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,m.l,m.t,m.l,H-m.b);line(x,m.l,H-m.b,W-m.r,H-m.b);
+  for(let k=0;k<=10;k+=2)label(x,k+' s',X(k),H-m.b+15,C.muted,11,'center',400);for(let k=0;k<=16;k+=4)label(x,String(k),m.l-8,Y(k),C.muted,11,'right',400);
+  label(x,'MB/s',m.l+6,m.t+4,C.muted,12,'left',500);
+  const dt=10/n;let sum=0;
+  for(let i=0;i<n;i++){const tm=(i+.5)*dt,v=vF(tm);sum+=v*dt;
+    poly(x,[[X(i*dt),Y(0)],[X((i+1)*dt),Y(0)],[X((i+1)*dt),Y(v)],[X(i*dt),Y(v)]],'rgba(255,159,67,.32)',n>40?null:'rgba(255,159,67,.9)',1.2);}
+  x.strokeStyle=C.yellow;x.lineWidth=3.5;x.beginPath();for(let k=0;k<=200;k++){const t=10*k/200;k?x.lineTo(X(t),Y(vF(t))):x.moveTo(X(t),Y(vF(t)));}x.stroke();
+  label(x,'v(t) = 3 + 2 sin(0.8t) + 0.1t²',X(0.3),Y(14.5),C.yellow,14,'left',700);
+  const err=Math.abs(sum-EXACT);
+  $('#intOut').innerHTML=`Δt = 10 / ${n} = <b>${dt.toFixed(3)} s</b><br>sum of ${n} rectangles = <b>${sum.toFixed(3)} MB</b><br>exact integral = <b>${EXACT.toFixed(3)} MB</b><br>error = <b style="color:${err<0.05?'var(--geo)':'var(--red)'}">${err.toFixed(3)} MB (${(err/EXACT*100).toFixed(2)}%)</b>`;
+}
+$('#intN').addEventListener('input',drawInt);viz.integral={enter(){drawInt();}};
+
+/* ================= 4b. CNN filters ================= */
+const KS={
+  blur:{k:[1,2,1,2,4,2,1,2,1],d:16,abs:false,name:'Blur',txt:'All weights positive → averages the neighbours → smooth picture.'},
+  sharpen:{k:[0,-1,0,-1,5,-1,0,-1,0],d:1,abs:false,name:'Sharpen',txt:'Centre minus neighbours → exaggerates differences → crisper picture.'},
+  vert:{k:[-1,0,1,-2,0,2,-1,0,1],d:1,abs:true,name:'Vertical edges',txt:'Right column minus left column (Sobel filter). Flat areas give 0 (black); vertical edges light up.'},
+  horiz:{k:[-1,-2,-1,0,0,0,1,2,1],d:1,abs:true,name:'Horizontal edges',txt:'Bottom row minus top row. Now only horizontal edges light up; the stripes vanish.'},
+  outline:{k:[-1,-1,-1,-1,8,-1,-1,-1,-1],d:1,abs:true,name:'Outline',txt:'8 × centre minus all 8 neighbours: zero on flat areas, bright on every edge.'},
+  emboss:{k:[-2,-1,0,-1,1,1,0,1,2],d:1,abs:false,name:'Emboss',txt:'Bottom-right minus top-left: looks like light coming from one side, a 3D “stamped” look.'}};
+let cnnSel='vert';const cnnOff=document.createElement('canvas');cnnOff.width=cnnOff.height=240;
+function paintGray(cv,g){const o=cnnOff.getContext('2d'),im=o.createImageData(240,240),D=im.data;
+  for(let i=0;i<g.length;i++){const v=g[i];D[i*4]=v;D[i*4+1]=v;D[i*4+2]=v;D[i*4+3]=255;}o.putImageData(im,0,0);
+  const x=setup(cv);x.imageSmoothingEnabled=true;x.clearRect(0,0,cv._w,cv._h);x.drawImage(cnnOff,0,0,cv._w,cv._h);}
+function conv3(g,K,d,abs){const N=240,out=new Float32Array(N*N);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let a=0,i=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const xx=Math.min(N-1,Math.max(0,x+dx)),yy=Math.min(N-1,Math.max(0,y+dy));a+=g[yy*N+xx]*K[i++];}
+    a/=d;if(abs)a=Math.abs(a);out[y*N+x]=Math.max(0,Math.min(255,a));}return out;}
+function drawCnn(){
+  if(!BL.src)BL.src=blurSrc();const ks=KS[cnnSel];
+  paintGray($('#cvCnnA'),BL.src);paintGray($('#cvCnnB'),conv3(BL.src,ks.k,ks.d,ks.abs));
+  $('#cnnLbl').textContent='output: '+ks.name.toLowerCase();
+  const f=v=>v<0?'−'+(-v):String(v);
+  $('#cnnK').innerHTML=ks.k.map(v=>`<span style="color:${v>0?'var(--geo)':v<0?'var(--red)':'var(--muted)'}">${f(v)}</span>`).join('');
+  $('#cnnTxt').innerHTML=(ks.d>1?`(÷ ${ks.d}) `:'')+ks.txt+(ks.abs?' <span class="muted">(we show |value|)</span>':'');
+}
+$$('#cnnBtns button').forEach(b=>b.addEventListener('click',()=>{cnnSel=b.dataset.k;$$('#cnnBtns button').forEach(o=>o.classList.toggle('on',o===b));drawCnn();}));
+viz.cnn={enter(){
+  drawCnn();const svg=$('#cnnSvg');if(svg.dataset.done)return;svg.dataset.done=1;let s='';
+  const stack=(x0,y0,size,n,col,dx)=>{let r='';for(let i=n-1;i>=0;i--)r+=`<rect x="${x0+i*dx}" y="${y0-i*dx}" width="${size}" height="${size}" fill="#1d2240" stroke="${col}" stroke-width="1.5" rx="2"/>`;return r;};
+  const txt=(x,y,t,col='#eef0fb',sz=13,w=700)=>`<text x="${x}" y="${y}" fill="${col}" font-size="${sz}" font-weight="${w}" text-anchor="middle" font-family="system-ui,sans-serif">${t}</text>`;
+  const arr=(x1,x2,y)=>`<line x1="${x1}" y1="${y}" x2="${x2-7}" y2="${y}" stroke="#9ba2c9" stroke-width="2"/><path d="M${x2} ${y} l-9 -5 v10z" fill="#9ba2c9"/>`;
+  s+=`<rect x="10" y="38" width="84" height="84" fill="#d9d9d9" rx="4"/><polygon points="32,76 35,52 49,68" fill="#3a3a3a"/><polygon points="55,68 69,52 72,76" fill="#3a3a3a"/>`+
+     `<circle cx="52" cy="88" r="24" fill="#3a3a3a"/><circle cx="44" cy="85" r="3.5" fill="#ffd166"/><circle cx="60" cy="85" r="3.5" fill="#ffd166"/>`;
+  s+=txt(52,145,'Image')+txt(52,161,'224×224 pixels','#9ba2c9',11,500)+arr(102,136,80);
+  s+=stack(140,54,64,6,C.alg,5)+txt(188,145,'Layer 1',C.alg)+txt(188,161,'edges, colours','#9ba2c9',11,500)+arr(238,270,80);
+  s+=stack(274,64,46,9,C.geo,4)+txt(316,145,'Layers 2–4',C.geo)+txt(316,161,'corners, textures','#9ba2c9',11,500)+arr(366,396,80);
+  s+=stack(400,72,30,12,C.calc,3.5)+txt(440,145,'Deeper layers',C.calc)+txt(440,161,'eyes, ears, wheels','#9ba2c9',11,500)+arr(492,518,80);
+  [['cat',.92],['dog',.07],['car',.01]].forEach(([n,p],i)=>{const y=48+i*28,w=Math.max(2,p*66);
+    s+=`<text x="522" y="${y+12}" fill="#eef0fb" font-size="13" font-family="system-ui,sans-serif">${n}</text><rect x="552" y="${y}" width="${w}" height="16" fill="${i?'#5d6490':'#c792ea'}" rx="3"/>`+
+       `<text x="${556+w}" y="${y+12}" fill="#9ba2c9" font-size="11" font-family="system-ui,sans-serif">${Math.round(p*100)}%</text>`;});
+  s+=txt(585,145,'Output',C.purple)+txt(585,161,'probabilities','#9ba2c9',11,500);
+  svg.innerHTML=s;
+}};
+
+/* ================= 9b. embeddings ================= */
+const EW={king:[2.4,4.2,'p'],queen:[4.3,2.3,'p'],man:[1.2,3.0,'p'],woman:[3.0,1.2,'p'],
+  cat:[-3.5,2.0,'a'],kitten:[-4.1,1.3,'a'],dog:[-2.4,2.9,'a'],puppy:[-2.8,3.6,'a'],lion:[-1.6,3.9,'a'],
+  pizza:[-3.0,-2.8,'f'],pasta:[-3.8,-2.0,'f'],burger:[-2.2,-3.4,'f'],apple:[-1.2,-3.9,'f'],
+  computer:[3.0,-2.6,'t'],laptop:[3.8,-1.8,'t'],phone:[2.2,-3.3,'t'],keyboard:[4.0,-0.9,'t']};
+const EC={p:C.purple,a:C.geo,f:C.calc,t:C.alg};const EMB={sel:'cat',ana:false};
+const cosv=(a,b)=>(a[0]*b[0]+a[1]*b[1])/(Math.hypot(a[0],a[1])*Math.hypot(b[0],b[1]));
+function drawEmb(){
+  const cv=$('#cvEmb'),x=setup(cv),W=cv._w,H=cv._h,S=46,ox=W/2,oy=H/2,P=v=>[ox+v[0]*S,oy-v[1]*S];x.clearRect(0,0,W,H);
+  x.strokeStyle=C.grid;x.lineWidth=1;for(let k=-6;k<=6;k++){line(x,ox+k*S,0,ox+k*S,H);line(x,0,oy+k*S,W,oy+k*S);}
+  x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,ox,0,ox,H);line(x,0,oy,W,oy);
+  [['people',5.4,4.2,'p'],['animals',-5.4,4.2,'a'],['food',-5.4,-4.2,'f'],['tech',5.4,-4.2,'t']].forEach(([t,a,b,c])=>{const q=P([a,b]);x.globalAlpha=.5;label(x,t,q[0],q[1],EC[c],13,'center',700);x.globalAlpha=1;});
+  let target,title,exclude=[];
+  if(EMB.ana){const k=EW.king,m=EW.man,w=EW.woman;target=[k[0]-m[0]+w[0],k[1]-m[1]+w[1]];exclude=['king','man','woman'];
+    const O=P([0,0]),pk=P(k),pm=P([k[0]-m[0],k[1]-m[1]]),pt=P(target);
+    arrow(x,O[0],O[1],pk[0],pk[1],C.purple,3);arrow(x,pk[0],pk[1],pm[0],pm[1],C.red,3);arrow(x,pm[0],pm[1],pt[0],pt[1],C.geo,3);
+    label(x,'king',(O[0]+pk[0])/2-34,(O[1]+pk[1])/2,C.purple,13,'center');label(x,'− man',(pk[0]+pm[0])/2-10,(pk[1]+pm[1])/2-12,C.red,13,'right');
+    label(x,'+ woman',(pm[0]+pt[0])/2+12,(pm[1]+pt[1])/2+6,C.geo,13,'left');
+    x.strokeStyle=C.yellow;x.lineWidth=2;x.beginPath();x.arc(pt[0],pt[1],16,0,Math.PI*2);x.stroke();
+    title='Closest to king − man + woman';}
+  else{target=EW[EMB.sel];title=`Most similar to “${EMB.sel}”`;exclude=[EMB.sel];
+    const O=P([0,0]),pt=P(target);const best=Object.keys(EW).filter(w=>w!==EMB.sel).sort((a,b)=>cosv(EW[b],target)-cosv(EW[a],target))[0];
+    const pb=P(EW[best]);x.globalAlpha=.8;arrow(x,O[0],O[1],pb[0],pb[1],C.geo,2.5);x.globalAlpha=1;arrow(x,O[0],O[1],pt[0],pt[1],C.yellow,3.5);
+    const a1=Math.atan2(target[1],target[0]),a2=Math.atan2(EW[best][1],EW[best][0]);x.strokeStyle=C.text;x.lineWidth=1.5;x.beginPath();
+    x.arc(ox,oy,40,-Math.max(a1,a2),-Math.min(a1,a2));x.stroke();}
+  Object.entries(EW).forEach(([w,v])=>{const q=P(v),sel=!EMB.ana&&w===EMB.sel;dotc(x,q[0],q[1],sel?7:5,sel?C.yellow:EC[v[2]]);
+    label(x,w,q[0]+9,q[1]-9,sel?C.yellow:C.text,sel?15:13,'left',sel?800:600);});
+  const ranked=Object.keys(EW).filter(w=>!exclude.includes(w)).map(w=>[w,cosv(EW[w],target)]).sort((a,b)=>b[1]-a[1]);
+  const rows=ranked.slice(0,4).concat([['…',null]],ranked.slice(-1));
+  $('#embTitle').textContent=title;
+  $('#embTable').innerHTML='<tr><th>word</th><th>cos θ</th><th>angle</th></tr>'+rows.map(([w,c])=>c===null?'<tr><td class="muted">…</td><td></td><td></td></tr>':
+    `<tr><td><span class="dot" style="background:${EC[EW[w][2]]}"></span>${w}</td><td style="color:${c>0.9?'var(--geo)':c<0?'var(--red)':'var(--text)'}">${c.toFixed(2)}</td><td>${(Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI).toFixed(0)}°</td></tr>`).join('');
+}
+$('#cvEmb').addEventListener('click',e=>{const cv=$('#cvEmb'),p=mpos(cv,e),S=46;let best=null,bd=40;
+  Object.entries(EW).forEach(([w,v])=>{const d=Math.hypot(cv._w/2+v[0]*S-p.x,cv._h/2-v[1]*S-p.y);if(d<bd){bd=d;best=w;}});
+  if(best){EMB.sel=best;EMB.ana=false;$('#embAna').classList.remove('on');drawEmb();}});
+$('#embAna').addEventListener('click',()=>{EMB.ana=!EMB.ana;$('#embAna').classList.toggle('on',EMB.ana);drawEmb();});
+viz.emb={enter(){drawEmb();}};
+
+/* ================= 16b. neural network training ================= */
+const TR={H:12,ds:'circle',pts:[],epoch:0,losses:[],lines:false,stop:null,loss:0,acc:0};
+function randn(){let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());}
+function trData(){const P=[];for(let i=0;i<240;i++){let x,y,t;
+  if(TR.ds==='circle'){t=i%2;const r=t?Math.random()*1.5:2.3+Math.random()*1.4,a=Math.random()*Math.PI*2;x=r*Math.cos(a);y=r*Math.sin(a);}
+  else{do{x=(Math.random()*2-1)*3.6;y=(Math.random()*2-1)*3.6;}while(Math.abs(x)<0.35||Math.abs(y)<0.35);t=x*y>0?1:0;}
+  P.push([x,y,t]);}TR.pts=P;}
+function trInit(){const H=TR.H;TR.W1=[...Array(H)].map(()=>[randn(),randn()]);TR.b1=[...Array(H)].map(()=>randn()*0.5);
+  TR.W2=[...Array(H)].map(()=>randn()*0.5);TR.b2=0;TR.v={W1:[...Array(H)].map(()=>[0,0]),b1:Array(H).fill(0),W2:Array(H).fill(0),b2:0};
+  TR.epoch=0;TR.losses=[];trStats();}
+function trFwd(x,y,h){x/=2;y/=2;let z=TR.b2;for(let j=0;j<TR.H;j++){const a=Math.tanh(TR.W1[j][0]*x+TR.W1[j][1]*y+TR.b1[j]);if(h)h[j]=a;z+=TR.W2[j]*a;}return 1/(1+Math.exp(-z));}
+function trStats(){let loss=0,acc=0;for(const[x,y,t]of TR.pts){const p=Math.min(1-1e-7,Math.max(1e-7,trFwd(x,y)));loss+=-(t*Math.log(p)+(1-t)*Math.log(1-p));if((p>0.5)===(t===1))acc++;}
+  TR.loss=loss/TR.pts.length;TR.acc=acc/TR.pts.length;}
+function trEpoch(){const H=TR.H,N=TR.pts.length,h=new Array(H),gW1=[...Array(H)].map(()=>[0,0]),gb1=Array(H).fill(0),gW2=Array(H).fill(0);let gb2=0;
+  for(const[x,y,t]of TR.pts){const p=trFwd(x,y,h),dz=p-t;gb2+=dz;
+    for(let j=0;j<H;j++){gW2[j]+=dz*h[j];const dh=dz*TR.W2[j]*(1-h[j]*h[j]);gW1[j][0]+=dh*x/2;gW1[j][1]+=dh*y/2;gb1[j]+=dh;}}
+  const lr=0.05,mu=0.9,v=TR.v;
+  for(let j=0;j<H;j++){v.W2[j]=mu*v.W2[j]-lr*gW2[j]/N;TR.W2[j]+=v.W2[j];v.b1[j]=mu*v.b1[j]-lr*gb1[j]/N;TR.b1[j]+=v.b1[j];
+    for(let k=0;k<2;k++){v.W1[j][k]=mu*v.W1[j][k]-lr*gW1[j][k]/N;TR.W1[j][k]+=v.W1[j][k];}}
+  v.b2=mu*v.b2-lr*gb2/N;TR.b2+=v.b2;TR.epoch++;}
+function drawTrain(){
+  const cv=$('#cvTrain'),x=setup(cv),W=cv._w,S=W/8,P=(a,b)=>[W/2+a*S,W/2-b*S];x.clearRect(0,0,W,W);
+  const G=55,cs=W/G;for(let i=0;i<G;i++)for(let j=0;j<G;j++){const p=trFwd(-4+(i+.5)*8/G,4-(j+.5)*8/G);
+    x.fillStyle=`rgba(${Math.round(108+147*p)},${Math.round(140+19*p)},${Math.round(255-188*p)},${(0.12+0.55*Math.abs(p-.5)).toFixed(3)})`;x.fillRect(i*cs,j*cs,cs+0.6,cs+0.6);}
+  x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1;line(x,W/2,0,W/2,W);line(x,0,W/2,W,W/2);
+  if(TR.lines){x.save();x.beginPath();x.rect(0,0,W,W);x.clip();x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1.3;
+    for(let j=0;j<TR.H;j++){const a=TR.W1[j][0]/2,b=TR.W1[j][1]/2,c=TR.b1[j];
+      if(Math.abs(b)>Math.abs(a))line(x,...P(-5,(-c+5*a)/b),...P(5,(-c-5*a)/b));else if(Math.abs(a)>1e-9)line(x,...P((-c+5*b)/a,-5),...P((-c-5*b)/a,5));}x.restore();}
+  for(const[a,b,t]of TR.pts){const q=P(a,b);x.beginPath();x.arc(q[0],q[1],4.2,0,Math.PI*2);x.fillStyle=t?C.calc:C.alg;x.fill();x.strokeStyle='#0e1120';x.lineWidth=1.2;x.stroke();}
+  const lc=$('#cvLoss'),lx=setup(lc),LW=lc._w,LH=lc._h;lx.clearRect(0,0,LW,LH);label(lx,'loss (error) over time',8,10,C.muted,11,'left',600);
+  const L=TR.losses;if(L.length>1){const mx=Math.max(0.8,...L);lx.strokeStyle=C.purple;lx.lineWidth=2.5;lx.beginPath();
+    L.forEach((v,i)=>{const px=8+i/(Math.max(L.length,60)-1)*(LW-16),py=LH-8-v/mx*(LH-26);i?lx.lineTo(px,py):lx.moveTo(px,py);});lx.stroke();}
+  $('#trOut').innerHTML=`epoch <b>${TR.epoch}</b><br>loss <b>${TR.loss.toFixed(3)}</b><br>accuracy <b style="color:${TR.acc>0.97?'var(--geo)':'var(--text)'}">${(TR.acc*100).toFixed(1)}%</b>`;
+}
+function trPause(){if(TR.stop){TR.stop();TR.stop=null;}$('#trRun').textContent='Train ▶';$('#trRun').classList.add('on');}
+function trPlay(){if(TR.stop)return;$('#trRun').textContent='Pause ❚❚';$('#trRun').classList.remove('on');
+  const e0=TR.epoch;TR.stop=loop(t=>{const want=e0+Math.floor(t*30);let k=0;while(TR.epoch<want&&k++<10)trEpoch();trStats();TR.losses.push(TR.loss);if(TR.losses.length>400)TR.losses=TR.losses.filter((_,i)=>i%2===0);drawTrain();});}
+$('#trRun').addEventListener('click',()=>TR.stop?trPause():trPlay());
+$('#trReset').addEventListener('click',()=>{trInit();drawTrain();});
+$('#trLines').addEventListener('click',()=>{TR.lines=!TR.lines;$('#trLines').classList.toggle('on',TR.lines);drawTrain();});
+$$('#trDs button').forEach(b=>b.addEventListener('click',()=>{TR.ds=b.dataset.ds;$$('#trDs button').forEach(o=>o.classList.toggle('on',o===b));trData();trInit();drawTrain();}));
+viz.train={enter(){if(!TR.pts.length){trData();trInit();}drawTrain();},leave(){trPause();}};
+
+/* ================= worked problems ================= */
+const probDraw={};
+function probN(s){return s.querySelectorAll('.step.shown').length;}
+function probUpdate(s,t){const st=[...s.querySelectorAll('.step')],n=probN(s);st.forEach((e,i)=>e.classList.toggle('last',i===n-1));
+  const c=s.querySelector('.stepcount');if(c)c.textContent=`step ${n} / ${st.length}`;const f=probDraw[s.dataset.prob];if(f)f(n,t||0);}
+function revealNext(s){const nx=s.querySelector('.step:not(.shown)');if(!nx)return false;nx.classList.add('shown');probUpdate(s);return true;}
+function nextOrStep(){if(!revealNext(slides[cur]))show(cur+1);}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const s=b.closest('.slide');
+  if(b.dataset.act==='next')revealNext(s);else if(b.dataset.act==='all'){s.querySelectorAll('.step').forEach(x=>x.classList.add('shown'));probUpdate(s);}
+  else if(b.dataset.act==='reset'){s.querySelectorAll('.step').forEach(x=>x.classList.remove('shown'));probUpdate(s);}});
+viz.prob={enter(s){probUpdate(s);if(s.dataset.prob==='angle'){this.stop=loop(t=>probDraw.angle(probN(s),t));}},leave(){if(this.stop){this.stop();this.stop=null;}}};
+const fm=v=>v<0?'−'+(-v):String(v);
+
+/* determinant: Sarrus */
+probDraw.det=n=>{const cv=$('#cvPdet'),x=setup(cv),W=cv._w,H=cv._h;x.clearRect(0,0,W,H);
+  const M=[[1,2,-1,1,2],[0,3,4,0,3],[2,1,5,2,1]],cw=66,ch=54,x0=(W-5*cw)/2,y0=62,cc=(r,c)=>[x0+c*cw+cw/2,y0+r*ch+ch/2];
+  const cols=n>=1?5:3;
+  x.strokeStyle=C.muted;x.lineWidth=2;const bx1=x0+6,bx2=x0+3*cw-6;
+  [[bx1,1],[bx2,-1]].forEach(([bx,d])=>{x.beginPath();x.moveTo(bx+8*d,y0);x.lineTo(bx,y0);x.lineTo(bx,y0+3*ch);x.lineTo(bx+8*d,y0+3*ch);x.stroke();});
+  if(n>=2)for(let k=0;k<3;k++){const a=cc(0,k),b=cc(2,k+2);x.strokeStyle='rgba(46,196,166,.75)';x.lineWidth=3;line(x,a[0]-12,a[1]-10,b[0]+12,b[1]+10);
+    label(x,['15','16','0'][k],b[0]+18,b[1]+30,C.geo,15,'center',800);}
+  if(n>=3)for(let k=0;k<3;k++){const a=cc(2,k),b=cc(0,k+2);x.strokeStyle='rgba(255,93,115,.75)';x.lineWidth=3;line(x,a[0]-12,a[1]+10,b[0]+12,b[1]-10);
+    label(x,['−6','4','0'][k],b[0]+16,b[1]-26,C.red,15,'center',800);}
+  for(let r=0;r<3;r++)for(let c=0;c<cols;c++){const p=cc(r,c);x.fillStyle=c>=3?'rgba(29,34,64,.9)':'rgba(22,26,46,.9)';x.beginPath();x.arc(p[0],p[1],17,0,Math.PI*2);x.fill();
+    label(x,fm(M[r][c]),p[0],p[1],c>=3?C.muted:C.text,19,'center',700);}
+  if(n>=1){x.setLineDash([4,4]);x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,x0+3*cw,y0-6,x0+3*cw,y0+3*ch+6);x.setLineDash([]);label(x,'copied',x0+4*cw,y0-30,C.muted,12,'center',500);}
+  if(n>=2)label(x,'↘ add',x0-4,y0+3*ch+26,C.geo,13,'left',700);
+  if(n>=3)label(x,'↗ subtract',x0-4,y0-30,C.red,13,'left',700);
+  if(n>=4)label(x,`det A = 31 − (−2) = 33${n>=5?'  ✓':''}`,W/2,H-22,C.yellow,22,'center',800);
+  if(n===0)label(x,'Press → to start',W/2,H-22,C.muted,14,'center',500);};
+
+/* gaussian elimination */
+const GS=[[[1,1,1,6],[2,-1,1,3],[1,2,-1,2]],[[1,1,1,6],[0,-3,-1,-9],[0,1,-2,-4]],[[1,1,1,6],[0,1,-2,-4],[0,0,-7,-21]]];
+function augHTML(rows,hl){return `<div class="matrix" style="grid-template-columns:repeat(4,auto);font-size:26px;gap:6px 22px;padding:6px 16px">`+
+  rows.map((r,i)=>r.map((v,j)=>{const st=[];if(j===3)st.push('border-left:2px solid var(--muted);padding-left:14px');const h=hl[i+','+j];if(h)st.push(`color:${h};font-weight:800`);
+    return `<span style="${st.join(';')}">${fm(v)}</span>`;}).join('')).join('')+'</div>';}
+probDraw.gauss=n=>{const G=C.geo,Y=C.yellow;let lbl,html;
+  if(n===0){lbl='the system';html='<div class="m" style="font-size:26px;line-height:1.6;text-align:center">x + y + z = 6<br>2x − y + z = 3<br>x + 2y − z = 2</div>';}
+  else if(n===1){lbl='[A | b]';html=augHTML(GS[0],{'0,0':Y});}
+  else if(n===2){lbl='after R₂ − 2R₁, R₃ − R₁';html=augHTML(GS[1],{'0,0':Y,'1,0':G,'2,0':G});}
+  else{lbl='row echelon form (triangular)';html=augHTML(GS[2],{'0,0':Y,'1,1':Y,'2,2':Y,'1,0':G,'2,0':G,'2,1':G});
+    if(n>=4)html+=`<div class="m" style="font-size:24px;margin-top:6px">x = <b style="color:var(--yellow)">1</b>, y = <b style="color:var(--yellow)">2</b>, z = <b style="color:var(--yellow)">3</b>${n>=5?' &nbsp;✓':''}</div>`;}
+  $('#gaussLbl').textContent=lbl;$('#gaussVis').innerHTML=html;};
+
+/* angle between vectors (3D) */
+probDraw.angle=(n,t)=>{const cv=$('#cvPangle'),x=setup(cv),W=cv._w,H=cv._h,s=165,cx=120,cy=H/2+75;x.clearRect(0,0,W,H);
+  const yaw=-0.75+0.3*Math.sin(t*0.6),e=0.5,cw=Math.cos(yaw),sw=Math.sin(yaw);
+  const P=p=>{const xr=p[0]*cw-p[1]*sw,yr=p[0]*sw+p[1]*cw;return[cx+xr*s,cy-(p[2]*Math.cos(e)+yr*Math.sin(e))*s];};
+  const O=P([0,0,0]);[[[1.4,0,0],'x'],[[0,1.4,0],'y'],[[0,0,1.4],'z']].forEach(([v,nm])=>{const q=P(v);arrow(x,O[0],O[1],q[0],q[1],C.axis,1.8,8);const ql=P(v.map(c=>c*1.1));label(x,nm,ql[0],ql[1],C.muted,13,'center');});
+  const u=[1,1,0],v=[1,0,1],pu=P(u),pv=P(v);
+  if(n>=5){poly(x,[O,pu,pv],'rgba(199,146,234,.18)',null);x.setLineDash([6,5]);x.strokeStyle=C.purple;x.lineWidth=2.5;line(x,pu[0],pu[1],pv[0],pv[1]);x.setLineDash([]);
+    const m=P([1,.5,.5]);label(x,'‖u − v‖ = √2',m[0]+10,m[1]-4,C.purple,14,'left',700);}
+  if(n>=3){x.strokeStyle=C.text;x.lineWidth=2;x.beginPath();for(let k=0;k<=30;k++){const a=k/30,w=[1,(1-a),a],l=Math.hypot(...w);const q=P(w.map(c=>c/l*0.38));k?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]);}x.stroke();
+    const q=P([1/Math.SQRT2*0.6+0.05,0.3,0.3]);label(x,'60°',q[0],q[1],C.yellow,17,'center',800);}
+  arrow(x,O[0],O[1],pu[0],pu[1],C.red,4);arrow(x,O[0],O[1],pv[0],pv[1],C.geo,4);
+  label(x,'u = (1, 1, 0)'+(n>=2?'  ‖u‖ = √2':''),pu[0]-4,pu[1]+20,C.red,14,'right',700);
+  label(x,'v = (1, 0, 1)'+(n>=2?'  ‖v‖ = √2':''),pv[0]+10,pv[1]-10,C.geo,14,'left',700);
+  if(n>=1)label(x,'u·v = 1 > 0  →  acute',16,22,C.yellow,15,'left',700);
+  if(n>=4)label(x,'cos θ = 1/2  →  θ = 60° ✓',16,44,C.yellow,15,'left',700);};
+
+/* circle */
+probDraw.circle=n=>{const cv=$('#cvPcircle'),x=setup(cv),W=cv._w,H=cv._h,S=29,ox=105,oy=82,P=(a,b)=>[ox+a*S,oy-b*S];x.clearRect(0,0,W,H);
+  x.strokeStyle=C.grid;x.lineWidth=1;for(let k=-4;k<=12;k++)line(x,ox+k*S,0,ox+k*S,H);for(let k=-3;k<=8;k++)line(x,0,oy+k*S,W,oy+k*S);
+  x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,ox,0,ox,H);line(x,0,oy,W,oy);
+  for(let k=-2;k<=10;k+=2)if(k)label(x,String(k),ox+k*S,oy+11,C.muted,10,'center',400);for(let k=-8;k<=2;k+=2)if(k)label(x,String(k),ox-6,oy-k*S,C.muted,10,'right',400);
+  if(n<4){label(x,'x² + y² − 6x + 4y − 3 = 0',W/2+40,H/2+40,C.text,18,'center',700);label(x,n<3?'where is this circle?':'(x − 3)² + (y + 2)² = 16',W/2+40,H/2+66,n<3?C.muted:C.yellow,15,'center',600);return;}
+  const c=P(3,-2);x.fillStyle='rgba(46,196,166,.12)';x.beginPath();x.arc(c[0],c[1],4*S,0,Math.PI*2);x.fill();x.strokeStyle=C.geo;x.lineWidth=3.5;x.stroke();
+  const r=P(7,-2);x.setLineDash([5,5]);x.strokeStyle=C.yellow;x.lineWidth=2;line(x,c[0],c[1],r[0],r[1]);x.setLineDash([]);
+  dotc(x,c[0],c[1],6,C.yellow);label(x,'S(3, −2)',c[0]-8,c[1]+16,C.yellow,14,'right',700);label(x,'R = 4',(c[0]+r[0])/2,c[1]-12,C.yellow,14,'center',700);
+  if(n>=5){[[7,-2,'P₁(7, −2) ✓',12,16],[3,2,'P₂(3, 2) ✓',12,-4]].forEach(([a,b,t,dx,dy])=>{const q=P(a,b);dotc(x,q[0],q[1],6,C.red);label(x,t,q[0]+dx,q[1]+dy,C.red,14,'left',700);});}};
+
+/* function analysis */
+probDraw.func=n=>{const cv=$('#cvPfunc'),x=setup(cv),W=cv._w,H=cv._h,m=20,x0=-1.5,x1=3.5,y0=-3.2,y1=3.6;x.clearRect(0,0,W,H);
+  const X=v=>m+(v-x0)/(x1-x0)*(W-2*m),Y=v=>H-m-(v-y0)/(y1-y0)*(H-2*m),f=v=>v*v*v-3*v*v+2;
+  x.strokeStyle=C.grid;x.lineWidth=1;for(let k=-1;k<=3;k++)line(x,X(k),0,X(k),H);for(let k=-3;k<=3;k++)line(x,0,Y(k),W,Y(k));
+  x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,X(0),0,X(0),H);line(x,0,Y(0),W,Y(0));for(let k=-1;k<=3;k++)if(k)label(x,String(k),X(k),Y(0)+12,C.muted,11,'center',400);
+  const seg=(a,b,col,w)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();for(let k=0;k<=80;k++){const v=a+(b-a)*k/80;k?x.lineTo(X(v),Y(f(v))):x.moveTo(X(v),Y(f(v)));}x.stroke();};
+  x.save();x.beginPath();x.rect(0,0,W,H);x.clip();
+  if(n<3)seg(x0,x1,n===0?'#5d6490':C.calc,3.5);else{seg(x0,0,C.geo,4.5);seg(0,2,C.red,4.5);seg(2,x1,C.geo,4.5);}
+  x.restore();
+  label(x,'f(x) = x³ − 3x² + 2',W-14,20,C.text,15,'right',700);
+  if(n>=1)label(x,"f′(x) = 3x(x − 2)",W-14,42,C.calc,14,'right',700);
+  if(n>=2){x.setLineDash([5,5]);x.strokeStyle=C.yellow;x.lineWidth=1.5;[0,2].forEach(v=>line(x,X(v),0,X(v),H));x.setLineDash([]);[0,2].forEach(v=>dotc(x,X(v),Y(0),5,C.yellow));}
+  if(n>=3){label(x,'↗',X(-0.9),Y(0.6),C.geo,26,'center',800);label(x,'↘',X(1.25),Y(1.4),C.red,26,'center',800);label(x,'↗',X(2.85),Y(-1.2),C.geo,26,'center',800);}
+  if(n>=4){dotc(x,X(0),Y(2),7,C.yellow);label(x,'max M(0, 2)',X(0)+10,Y(2)-14,C.yellow,14,'left',800);dotc(x,X(2),Y(-2),7,C.yellow);label(x,'min m(2, −2)',X(2)+10,Y(-2)+16,C.yellow,14,'left',800);}
+  if(n>=5){x.setLineDash([3,4]);x.strokeStyle=C.purple;x.lineWidth=1.5;line(x,X(0),Y(2),X(2),Y(-2));x.setLineDash([]);dotc(x,X(1),Y(0),7,C.purple);label(x,'inflection I(1, 0)',X(1)+10,Y(0)-14,C.purple,14,'left',800);}};
+
+/* cardboard box */
+probDraw.box=n=>{const cv=$('#cvPbox'),x=setup(cv),W=cv._w,H=cv._h;x.clearRect(0,0,W,H);
+  const k=4.1,sx=18,sy=60,cut=n>=4?5.657:5;
+  x.fillStyle='#d9c3a0';x.fillRect(sx,sy,30*k,40*k);
+  x.fillStyle=C.bg||'#161a2e';x.fillStyle='rgba(255,93,115,.85)';[[0,0],[30-cut,0],[0,40-cut],[30-cut,40-cut]].forEach(([a,b])=>x.fillRect(sx+a*k,sy+b*k,cut*k,cut*k));
+  x.setLineDash([4,3]);x.strokeStyle='#6b5a3e';x.lineWidth=1.2;x.strokeRect(sx+cut*k,sy+cut*k,(30-2*cut)*k,(40-2*cut)*k);x.setLineDash([]);
+  label(x,'30 cm',sx+15*k,sy-12,C.text,13,'center',700);label(x,'40 cm',sx+30*k+6,sy+20*k,C.text,13,'left',700);
+  label(x,'x',sx+cut*k/2,sy+cut*k/2,'#fff',13,'center',800);label(x,'fold along the dashed lines',sx,sy+40*k+16,C.muted,11,'left',500);
+  label(x,n>=4?'x ≈ 5.66 cm':'cut x × x squares',sx,22,n>=4?C.yellow:C.muted,14,'left',700);
+  const gx0=200,gx1=W-14,gy0=H-30,gy1=26,xa=0,xb=18,ya=-800,yb=3500,X=v=>gx0+(v-xa)/(xb-xa)*(gx1-gx0),Y=v=>gy0-(v-ya)/(yb-ya)*(gy0-gy1),V=v=>v*(30-2*v)*(40-2*v);
+  if(n>=2){x.fillStyle='rgba(46,196,166,.12)';x.fillRect(X(0),gy1,X(15)-X(0),gy0-gy1);label(x,'domain 0 < x < 15',X(7.5),Y(0)+26,C.geo,12,'center',700);}
+  x.strokeStyle=C.axis;x.lineWidth=1.5;line(x,gx0,Y(0),gx1,Y(0));line(x,X(0),gy1,X(0),gy0);
+  [0,5,10,15].forEach(v=>label(x,String(v),X(v),Y(0)+12,C.muted,10,'center',400));[1000,2000,3000].forEach(v=>label(x,String(v),X(0)-4,Y(v),C.muted,10,'right',400));
+  label(x,'V(x) cm³',gx0+6,gy1-12,C.muted,12,'left',600);
+  if(n>=1){x.strokeStyle=C.calc;x.lineWidth=3;x.beginPath();for(let i=0;i<=200;i++){const v=xa+(xb-xa)*i/200;i?x.lineTo(X(v),Y(V(v))):x.moveTo(X(v),Y(V(v)));}x.stroke();}
+  const x1=5.657,x2=17.676;
+  if(n>=3){x.setLineDash([4,4]);x.strokeStyle=C.yellow;x.lineWidth=1.5;line(x,X(x1),Y(0),X(x1),Y(V(x1)));x.setLineDash([]);}
+  if(n>=4){dotc(x,X(x2),Y(V(x2)),6,C.red);label(x,'✗ 17.68',X(x2)-4,Y(V(x2))-16,C.red,13,'right',800);}
+  if(n>=3){dotc(x,X(x1),Y(V(x1)),7,n>=5?C.yellow:C.text);}
+  if(n>=5)label(x,'max ≈ 3032 cm³',X(x1)+10,Y(V(x1))-12,C.yellow,14,'left',800);};
+
+/* ================= deck navigation ================= */
+const slides=$$('.slide'),stage=$('#stage');let cur=-1;
+const secName={intro:'',alg:'Algebra',geo:'Geometry',calc:'Calculus',ai:'AI'};
+const secCol={intro:'#ffd166',alg:'#6c8cff',geo:'#2ec4a6',calc:'#ff9f43',ai:'#c792ea'};
+function runViz(s,what){(s.dataset.viz||'').split(' ').filter(Boolean).forEach(n=>{const v=viz[n];if(v&&v[what])v[what](s);});}
+function show(i){
+  i=Math.max(0,Math.min(slides.length-1,i));if(i===cur)return;
+  if(cur>=0){slides[cur].classList.remove('active');runViz(slides[cur],'leave');}
+  cur=i;const s=slides[cur];s.classList.add('active');runViz(s,'enter');
+  const sec=s.dataset.sec;$('#progress').style.width=((cur+1)/slides.length*100)+'%';$('#progress').style.background=secCol[sec];
+  $('#footR').textContent=(secName[sec]?secName[sec]+' · ':'')+(cur+1)+' / '+slides.length;
+  const n=s.querySelector('.notes');$('#notesPanel').innerHTML=n?n.innerHTML:'';
+  history.replaceState(null,'','#'+(cur+1));
+}
+function fit(){const sc=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform=`translate(-50%,-50%) scale(${sc})`;}
+addEventListener('resize',fit);fit();
+addEventListener('keydown',e=>{
+  const tg=e.target,isRange=tg.matches&&tg.matches('input'),isBtn=tg.matches&&tg.matches('button');
+  if(isRange&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+  if(['ArrowRight','PageDown'].includes(e.key)||(e.key===' '&&!isBtn)){e.preventDefault();nextOrStep();}
+  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(cur-1);}
+  else if(e.key==='Home')show(0);else if(e.key==='End')show(slides.length-1);
+  else if(e.key==='n'||e.key==='N')document.body.classList.toggle('show-notes');
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}
+});
+$('#prevBtn').onclick=()=>show(cur-1);$('#nextBtn').onclick=()=>nextOrStep();
+let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX;},{passive:true});
+addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>70&&!e.target.closest('canvas,input'))show(cur+(dx<0?1:-1));tx=null;});
+show((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>

@@ -275,6 +275,7 @@ section { padding: 96px 0; }
 .project-card:hover .project-cover i { transform: scale(1.12) rotate(-4deg); }
 .cover-drone { background: linear-gradient(135deg, #0f2a4a, #2c98f0); }
 .cover-hexapod { background: linear-gradient(135deg, #2a1a4a, #a84cb8); }
+.cover-math { background: linear-gradient(135deg, #0e1120, #6c8cff 55%, #2ec4a6); }
 .project-cover::after {
     content: "";
     position: absolute;
